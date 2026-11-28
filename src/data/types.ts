@@ -7,6 +7,8 @@ export type Difficulty = 'facile' | 'moyen' | 'difficile';
 
 /** Modes d'affichage d'une liste de révision. */
 export type DisplayMode = 'affiche' | 'cache-3s' | 'dictee';
+/** Activité choisie à l'accueil : entraînement du clavier par étape, ou révision d'une liste (D-036). */
+export type Activity = 'clavier' | 'revision';
 
 /** Identifiants des étapes de l'arbre de techniques (docs/progression.md). */
 export type TechniqueId =
@@ -45,6 +47,8 @@ export interface Settings {
   soundEnabled: boolean;
   /** Mode d'affichage préféré pour la partie, s'il fait partie des modes de la liste. Absent = null. */
   preferredMode: DisplayMode | null;
+  /** Activité choisie à l'accueil. Absente = 'clavier'. */
+  activity: Activity;
 }
 
 export interface SessionRecord {

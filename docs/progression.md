@@ -42,6 +42,8 @@ Le combat dépend de l'étape travaillée (`src/game/exercise.ts`).
 - Pas d'espace entre les éléments : chaque groupe se tape comme un mot.
 - La vie de l'adversaire vaut toujours le nombre de touches de l'exercice (D-033).
 
+> **Accueil (D-036)** : l'enfant choisit d'abord « Entraîner le clavier » (étapes de touches : repos, haute, basse, majuscules et accents, chiffres) ou « Réviser une liste » (la liste entière, sans condition de progression). Une révision n'est pas comptée dans l'arbre. Les étapes `mots` et `phrases` ne sont plus proposées dans l'entraînement du clavier pour l'instant.
+
 ## Critère de déblocage
 
 Une étape se débloque lorsque **toutes ses prérequises** sont maîtrisées : **précision ≥ 90 % sur chacune des 3 dernières sessions** de la prérequise.

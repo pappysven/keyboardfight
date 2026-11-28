@@ -6,9 +6,9 @@ import { recordSession, TECHNIQUE_LABELS } from '../game/progression';
 import { playableWords, playMode, HIDE_DELAY_MS, visibleWord } from '../game/revision';
 import { type CombatOutcome, enemyAfterHit, enemyMaxHp } from '../game/boss';
 import { getLastFirstWord, setLastFirstWord } from '../game/word-order';
-import { buildExercise, usesLists } from '../game/exercise';
+import { planFight, usesLists } from '../game/exercise';
 import { activeList } from '../game/selection';
-import type { DisplayMode } from '../data/types';
+import type { DisplayMode, TechniqueId } from '../data/types';
 import { createAppStore } from '../storage/store';
 import { loadSettings } from '../storage/settings-repo';
 import { loadProgression, saveProgression } from '../storage/progression-repo';
@@ -42,20 +42,20 @@ export const fightScreen: Screen = {
       startProgression.techniques[settings.trainingTechnique].unlockedAt !== null
         ? settings.trainingTechnique
         : TRAINING_TECHNIQUE;
-    const listBased = usesLists(technique);
-
     // Liste choisie à l'accueil, mots bloqués retirés.
     const chosen = activeList(loadRevisionLists(store), settings.defaultListId);
-    // Les modes caché et dictée ne concernent que les étapes « mots » et « phrases » (D-034).
-    const mode: DisplayMode = listBased ? playMode(chosen, settings.preferredMode) : 'affiche';
     const pool = chosen
       ? playableWords(chosen.words, loadBlockedWords(store))
       : [];
-    // Contenu selon l'étape (D-034) ; chaque élément une fois, ordre tiré au sort,
-    // jamais le même premier élément que le combat précédent (D-033).
-    const exercise = buildExercise(technique, pool, Math.random, getLastFirstWord());
-    const hasList = exercise.length > 0;
-    const words = hasList ? exercise : [DEMO_WORD];
+    // Contenu selon l'activité choisie à l'accueil (D-036) : révision de la liste,
+    // ou exercice de l'étape de touches (D-034). Chaque élément une fois, ordre tiré
+    // au sort, jamais le même premier élément que le combat précédent (D-033).
+    const plan = planFight(settings.activity, technique, pool, Math.random, getLastFirstWord());
+    const revision = plan.revision;
+    // Les modes caché et dictée ne concernent que la révision d'une liste.
+    const mode: DisplayMode = revision ? playMode(chosen, settings.preferredMode) : 'affiche';
+    const hasList = plan.words.length > 0;
+    const words = hasList ? plan.words : [DEMO_WORD];
     if (hasList) setLastFirstWord(words[0] ?? null);
     let wordIndex = 0;
     let wordShownAt = performance.now();
@@ -112,7 +112,7 @@ export const fightScreen: Screen = {
         h(
           'p',
           { className: 'hud' },
-          `COMBAT · ${TECHNIQUE_LABELS[technique]}${listBased && chosen ? ` · ${chosen.name}` : ''}`,
+          revision && chosen ? `RÉVISION · ${chosen.name}` : `COMBAT · ${TECHNIQUE_LABELS[usesLists(technique) ? TRAINING_TECHNIQUE : technique]}`,
         ),
         arena.el,
         word,
@@ -252,15 +252,15 @@ export const fightScreen: Screen = {
         window.removeEventListener('keydown', onKeydown);
         stopSpeaking();
         const now = new Date().toISOString();
-        const current = loadProgression(store, now);
-        // La session va à l'étape travaillée, fixée au début du combat.
-        const { progression, unlocked } = recordSession(
-          current,
-          technique,
-          toSessionRecord(stats, now),
-          now,
-        );
-        saveProgression(store, progression);
+        let unlocked: TechniqueId[] = [];
+        // Une révision mesure l'orthographe, pas les touches : elle ne compte pas pour l'arbre (D-036).
+        // Sinon, la session va à l'étape de touches travaillée, fixée au début du combat.
+        if (!revision) {
+          const keyStep = usesLists(technique) ? TRAINING_TECHNIQUE : technique;
+          const result = recordSession(loadProgression(store, now), keyStep, toSessionRecord(stats, now), now);
+          saveProgression(store, result.progression);
+          unlocked = result.unlocked;
+        }
         setLastSession({ stats, unlocked, outcome, enemyName });
         navigate('resultat');
       }, delayMs);

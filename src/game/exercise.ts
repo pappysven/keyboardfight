@@ -1,4 +1,4 @@
-import type { TechniqueId } from '../data/types';
+import type { Activity, TechniqueId } from '../data/types';
 import { PREREQUISITES } from './progression';
 import { shuffleWords, type Rng } from './word-order';
 
@@ -117,4 +117,35 @@ export function buildExercise(
     generated.push(generateGroup(technique, rng));
   }
   return shuffleWords([...fromList, ...generated], rng, avoidFirst);
+}
+
+/** Étapes proposées dans l'entraînement du clavier : celles qui ont des touches propres (D-036). */
+export function isKeyTechnique(technique: TechniqueId): boolean {
+  return !usesLists(technique);
+}
+
+export interface FightPlan {
+  /** Éléments à taper, chacun une fois, déjà mélangés. Vide : mot de démonstration. */
+  words: string[];
+  /** Vrai pour une révision de liste : modes d'affichage appliqués, session non comptée dans l'arbre. */
+  revision: boolean;
+}
+
+/**
+ * Contenu d'un combat selon l'activité choisie à l'accueil (D-036).
+ * Révision : les mots jouables de la liste, chacun une fois, mélangés, sans condition de progression.
+ * Clavier (ou révision sans mot jouable) : l'exercice de l'étape de touches.
+ */
+export function planFight(
+  activity: Activity,
+  technique: TechniqueId,
+  playable: readonly string[],
+  rng: Rng,
+  avoidFirst: string | null = null,
+): FightPlan {
+  if (activity === 'revision' && playable.length > 0) {
+    return { words: shuffleWords(playable, rng, avoidFirst), revision: true };
+  }
+  const keyStep = isKeyTechnique(technique) ? technique : 'repos';
+  return { words: buildExercise(keyStep, playable, rng, avoidFirst), revision: false };
 }

@@ -250,3 +250,14 @@ Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée qui
   - Espace parent : les modes se cochent (au moins un) ; un bouton « Modifier » recharge nom, modes et mots dans le formulaire (« Enregistrer les modifications », « Annuler »). L'identifiant et la date de création ne changent pas : la liste reste la liste par défaut si elle l'était.
   - Accueil : quand la liste choisie a plusieurs modes et que l'étape joue la liste (mots, phrases), « Mode de la partie » permet de choisir. Le choix est enregistré (`kf.settings.preferredMode`) ; s'il n'est pas proposé par la liste jouée, on prend son premier mode.
 - **Conséquences** : les mots restent normalisés à l'enregistrement (minuscules, D-020/D-023), y compris en modification.
+
+## D-036 — Accueil : entraîner le clavier OU réviser une liste
+- **Date** : 2026-11-28
+- **Contexte** : retour du parent après test. L'accueil montrait à la fois les étapes et les listes ; choisir une liste ne faisait réviser ses mots que si l'étape « Mots » était débloquée. Sinon, on travaillait seulement les touches, sans pouvoir réviser la liste.
+- **Décision** :
+  - L'accueil commence par « Que veux-tu faire ? » : **Entraîner le clavier** ou **Réviser une liste** (`kf.settings.activity`, mémorisé, ajout compatible).
+  - Entraîner le clavier : seulement les étapes de touches débloquées (repos, haute, basse, majuscules et accents, chiffres) et l'exercice de D-034.
+  - Réviser une liste : choix de la liste et, si elle en a plusieurs, du mode. Chaque mot une fois, ordre tiré au sort (D-033), **sans condition de progression**. Sans liste, l'option est désactivée et l'accueil explique comment en créer une.
+  - Une révision mesure l'orthographe, pas les touches : elle **n'est pas comptée** dans l'arbre de techniques. Le titre du combat affiche « RÉVISION · nom de la liste ».
+  - Règle pure : `planFight` (`src/game/exercise.ts`), testée.
+- **Question ouverte** : les étapes `mots` et `phrases` de l'arbre ne sont plus proposées. À garder comme jalons, à retirer, ou à brancher sur la révision ?
