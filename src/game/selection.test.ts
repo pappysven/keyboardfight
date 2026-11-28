@@ -5,7 +5,7 @@ import { activeList, selectList } from './selection';
 const list = (id: string): RevisionList => ({
   id,
   name: id,
-  displayMode: 'affiche',
+  displayModes: ['affiche'],
   words: ['motA'],
   createdAt: '2026-11-16T10:00:00.000Z',
 });

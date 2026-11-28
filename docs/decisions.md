@@ -241,3 +241,12 @@ Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée qui
   - L'étape travaillée est fixée au début du combat (et non plus à la fin), pour que le contenu et l'enregistrement de la session portent sur la même étape.
 - **Limites** : pas d'espace entre les éléments ; pas de majuscules accentuées ni de touches mortes (à vérifier sur le Mac, D-004) ; « phrases » joue des mots tant que les listes ne contiennent pas de phrases.
 - **Statut** : **provisoire** (longueur 15, proportions 70 % et 40 %), à calibrer avec l'enfant.
+
+## D-035 — Listes modifiables et plusieurs modes jouables par liste
+- **Date** : 2026-11-28
+- **Contexte** : demande du parent : pouvoir corriger les mots d'une liste sans la recréer, et jouer une même liste dans plusieurs modes (affiché, caché, dictée), réglables aussi en modifiant la liste.
+- **Décision** :
+  - Une liste porte `displayModes` (au moins un) au lieu d'un seul `displayMode`. L'ancien format reste lu (ajout compatible, `schemaVersion` reste à 1).
+  - Espace parent : les modes se cochent (au moins un) ; un bouton « Modifier » recharge nom, modes et mots dans le formulaire (« Enregistrer les modifications », « Annuler »). L'identifiant et la date de création ne changent pas : la liste reste la liste par défaut si elle l'était.
+  - Accueil : quand la liste choisie a plusieurs modes et que l'étape joue la liste (mots, phrases), « Mode de la partie » permet de choisir. Le choix est enregistré (`kf.settings.preferredMode`) ; s'il n'est pas proposé par la liste jouée, on prend son premier mode.
+- **Conséquences** : les mots restent normalisés à l'enregistrement (minuscules, D-020/D-023), y compris en modification.

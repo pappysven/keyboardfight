@@ -52,7 +52,8 @@ Les types sont dans `src/data/types.ts`. Ce fichier est la référence de code ;
     "parentCode": null,
     "defaultListId": null,
     "trainingTechnique": "repos",
-    "soundEnabled": true
+    "soundEnabled": true,
+    "preferredMode": null
   }
 }
 ```
@@ -60,6 +61,7 @@ Les types sont dans `src/data/types.ts`. Ce fichier est la référence de code ;
 - `difficulty` : `"facile"` | `"moyen"` | `"difficile"` (plancher de vie, voir docs/pedagogie.md).
 - `soundEnabled` : bruitages du combat, `true` par défaut ; une donnée sans ce champ se lit comme `true` (D-031).
 - `trainingTechnique` : étape travaillée (`TechniqueId`), `"repos"` par défaut (D-028).
+- `preferredMode` : mode d'affichage choisi à l'accueil pour la partie (`DisplayMode` ou `null`). Il ne s'applique que s'il fait partie des modes de la liste jouée ; sinon, le premier mode de la liste. Absent ou inconnu = `null` (D-035).
 - `defaultListId` : identifiant de la liste jouée par défaut (`null` = la première). Champ ajouté sans changer la version : une donnée sans ce champ se lit comme `null` (D-026).
 - `sessionMinutes` : `5` | `10`.
 - `parentCode` : `null` tant que le code n'est pas défini. Sinon :
@@ -123,7 +125,7 @@ Chaque session enregistrée :
       {
         "id": "liste-1",
         "name": "Semaine du 16",
-        "displayMode": "cache-3s",
+        "displayModes": ["affiche", "cache-3s"],
         "words": ["mot1", "mot2"],
         "createdAt": "2026-11-15T18:00:00.000Z"
       }
@@ -132,7 +134,7 @@ Chaque session enregistrée :
 }
 ```
 
-`displayMode` :
+`displayModes` : un ou plusieurs modes jouables, dédoublonnés et rangés dans l'ordre ci-dessous (D-035). L'ancien format à un seul mode (`"displayMode": "cache-3s"`) est toujours lu et converti en `["cache-3s"]` ; `schemaVersion` reste à 1.
 
 | Valeur | Affichage | Usage |
 |---|---|---|

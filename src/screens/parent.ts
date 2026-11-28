@@ -6,7 +6,16 @@ import { emptyProgression } from '../game/progression';
 import { createParentCode, PARENT_CODE_MIN_LENGTH, verifyParentCode } from '../parent/code';
 import { loadBlockedWords, saveBlockedWords } from '../storage/blocked-repo';
 import { loadRevisionLists, saveRevisionLists } from '../storage/revision-repo';
-import { createList, DISPLAY_LABELS, DISPLAY_MODES, parseWordsInput, removeList } from '../game/revision';
+import {
+  createList,
+  DISPLAY_LABELS,
+  DISPLAY_MODES,
+  modesLabel,
+  normalizeModes,
+  parseWordsInput,
+  removeList,
+  updateList,
+} from '../game/revision';
 import { loadSettings, saveSettings } from '../storage/settings-repo';
 import { saveProgression } from '../storage/progression-repo';
 import { createAppStore, type Store } from '../storage/store';
@@ -31,7 +40,9 @@ export const parentScreen: Screen = {
     let settings: Settings = loadSettings(store);
     let blocked = loadBlockedWords(store);
     let lists: RevisionList[] = loadRevisionLists(store);
-    let formMode: DisplayMode = 'affiche';
+    let formModes: DisplayMode[] = ['affiche'];
+    /** Liste en cours de modification, ou null pour une création. */
+    let editingId: string | null = null;
     // Saisie en cours de la liste : conservée entre deux rendus.
     let formName = '';
     let formWords = '';
@@ -281,6 +292,13 @@ export const parentScreen: Screen = {
       );
     }
 
+    function resetListForm(): void {
+      editingId = null;
+      formName = '';
+      formWords = '';
+      formModes = ['affiche'];
+    }
+
     function revisionSection(): HTMLElement {
       const name = textInput({ type: 'text', autocomplete: 'off', 'aria-label': 'Nom de la liste', maxlength: '60' });
       name.value = formName;
@@ -317,23 +335,24 @@ export const parentScreen: Screen = {
               } else if (parsed.words.length === 0) {
                 error = 'Aucun mot valide (lettres, tiret, apostrophe ; 40 caractères max).';
               } else {
-                lists = createList(
-                  lists,
-                  { id: `l-${Date.now().toString(36)}`, name: title, displayMode: formMode, words: parsed.words },
-                  new Date().toISOString(),
-                );
+                const input = { name: title, displayModes: formModes, words: parsed.words };
+                const done = editingId !== null ? 'Liste modifiée.' : 'Liste créée.';
+                lists =
+                  editingId !== null
+                    ? updateList(lists, editingId, input)
+                    : createList(lists, { id: `l-${Date.now().toString(36)}`, ...input }, new Date().toISOString());
                 saveRevisionLists(store, lists);
-                formName = '';
-                formWords = '';
-                notice = parsed.rejected.length > 0
-                  ? `Liste créée. ${parsed.rejected.length} saisie(s) refusée(s).`
-                  : 'Liste créée.';
+                resetListForm();
+                notice = parsed.rejected.length > 0 ? `${done} ${parsed.rejected.length} saisie(s) refusée(s).` : done;
               }
               render();
             },
           },
+          editingId !== null
+            ? h('p', { className: 'notice', role: 'status' }, `Modification de la liste « ${formName} »`)
+            : null,
           field('Nom', name),
-          h('p', { className: 'label' }, 'Affichage du mot'),
+          h('p', { className: 'label' }, 'Modes jouables (un ou plusieurs)'),
           h(
             'div',
             { className: 'chips' },
@@ -343,9 +362,20 @@ export const parentScreen: Screen = {
                 {
                   type: 'button',
                   className: 'btn btn--small',
-                  'aria-pressed': String(formMode === m),
+                  'aria-pressed': String(formModes.includes(m)),
                   onClick: () => {
-                    formMode = m;
+                    if (formModes.includes(m)) {
+                      if (formModes.length === 1) {
+                        error = 'Garde au moins un mode.';
+                        notice = '';
+                        render();
+                        return;
+                      }
+                      formModes = formModes.filter((x) => x !== m);
+                    } else {
+                      formModes = normalizeModes([...formModes, m]);
+                    }
+                    error = '';
                     render();
                   },
                 },
@@ -354,7 +384,31 @@ export const parentScreen: Screen = {
             ),
           ),
           field('Mots', words),
-          h('button', { className: 'btn btn--primary', type: 'submit' }, 'Créer la liste'),
+          h(
+            'div',
+            { className: 'actions' },
+            h(
+              'button',
+              { className: 'btn btn--primary', type: 'submit' },
+              editingId !== null ? 'Enregistrer les modifications' : 'Créer la liste',
+            ),
+            editingId !== null
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'btn',
+                    onClick: () => {
+                      resetListForm();
+                      error = '';
+                      notice = '';
+                      render();
+                    },
+                  },
+                  'Annuler',
+                )
+              : null,
+          ),
         ),
         lists.length === 0
           ? h('p', { className: 'label' }, 'Aucune liste.')
@@ -365,7 +419,24 @@ export const parentScreen: Screen = {
                 h(
                   'li',
                   { className: 'word-list__item' },
-                  h('span', {}, `${l.name} · ${DISPLAY_LABELS[l.displayMode]} · ${l.words.length} mot(s)`),
+                  h('span', {}, `${l.name} · ${modesLabel(l.displayModes)} · ${l.words.length} mot(s)`),
+                  h(
+                    'button',
+                    {
+                      className: 'btn btn--small',
+                      onClick: () => {
+                        editingId = l.id;
+                        formName = l.name;
+                        formModes = [...l.displayModes];
+                        formWords = l.words.join('\n');
+                        error = '';
+                        notice = '';
+                        render();
+                        root.querySelector<HTMLInputElement>('input[aria-label="Nom de la liste"]')?.focus();
+                      },
+                    },
+                    'Modifier',
+                  ),
                   h(
                     'button',
                     {
@@ -374,6 +445,7 @@ export const parentScreen: Screen = {
                         if (!window.confirm(`Supprimer la liste « ${l.name} » ?`)) return;
                         lists = removeList(lists, l.id);
                         saveRevisionLists(store, lists);
+                        if (editingId === l.id) resetListForm();
                         notice = 'Liste supprimée.';
                         error = '';
                         render();
