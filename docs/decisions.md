@@ -218,3 +218,15 @@ Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée qui
 - **Décision** : un catalogue (`src/game/roster.ts`) liste adversaires et décors ; chaque combat en tire un de chaque, jamais le même deux fois de suite. Les messages utilisent le nom de l'adversaire tiré.
 - **Contenu de départ** : faute de nouveaux dessins, deux variantes recolorées du Gardien et deux ambiances du décor, produites par script. Elles ont les mêmes règles (20 points de vie) : seule l'apparence change.
 - **Suite possible** : de vrais nouveaux adversaires et décors, et des adversaires aux caractéristiques différentes (vie, riposte).
+
+## D-033 — La vie de l'adversaire suit la liste ; ordre des mots tiré au sort
+- **Date** : 2026-11-28
+- **Contexte** : retour du parent. Avec 20 points de vie fixes, l'adversaire tombait avant que tous les mots de la liste aient été tapés. Les mots arrivaient aussi toujours dans le même ordre.
+- **Décision** (demandée par l'humain ; remplace la partie « fin de liste » de D-029) :
+  - Une partie avec une liste = chaque mot jouable (mots bloqués retirés) tapé **une fois**.
+  - Vie de l'adversaire = nombre de bonnes touches nécessaires pour toute la liste (`enemyMaxHp`, `src/game/boss.ts`), compté comme le moteur (un caractère = une touche). Il tombe exactement sur la dernière lettre du dernier mot.
+  - Une faute ne lui rend jamais de vie ; les combos et PERFECT ne lui retirent pas de vie en plus (récompense visuelle et sonore seulement), pour que la barre reste synchronisée avec la liste.
+  - L'ordre des mots est tiré au sort à chaque combat (Fisher-Yates, `src/game/word-order.ts`). Le premier mot n'est jamais celui du combat précédent (mémoire de la visite seulement, rien n'est enregistré).
+  - L'issue « l'adversaire gagne à la fin de la liste » disparaît. En facile, la liste ne recommence plus. En moyen et difficile, la seule défaite reste la vie de l'enfant à 0 (D-009, D-015).
+  - Sans liste (mot de démonstration) : 20 points de vie, comme avant.
+- **Statut** : à confirmer après un test avec l'enfant, en particulier la durée d'une partie avec une longue liste (la pause reste proposée, D-019).

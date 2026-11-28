@@ -7,7 +7,6 @@ import type { CombatOutcome } from '../game/boss';
 /** Message encourageant : jamais de jugement sur la vitesse. */
 function message(stats: SessionStats, outcome: CombatOutcome, enemy: string): string {
   if (outcome === 'victory') return `Le ${enemy} est vaincu. Bravo !`;
-  if (outcome === 'enemy-wins') return `Le ${enemy} gagne cette fois : la liste est finie. On recommence quand tu veux.`;
   if (stats.defeat) return 'Tu as tenu bon. On recommence quand tu veux.';
   if (stats.perfects > 0) return 'Des mots sans faute : c’est exactement ce qu’on cherche.';
   return 'Bonne session. Chaque touche juste compte.';
