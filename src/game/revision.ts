@@ -58,14 +58,48 @@ export function parseWordsInput(text: string): { words: string[]; rejected: stri
   return { words, rejected };
 }
 
+/** Ce que le parent saisit pour une liste (création ou modification). */
+export interface ListInput {
+  name: string;
+  displayModes: DisplayMode[];
+  words: string[];
+}
+
+/** Modes dédoublonnés, dans l'ordre de DISPLAY_MODES. */
+export function normalizeModes(modes: readonly DisplayMode[]): DisplayMode[] {
+  return DISPLAY_MODES.filter((m) => modes.includes(m));
+}
+
 export function createList(
   lists: readonly RevisionList[],
-  input: { id: string; name: string; displayMode: DisplayMode; words: string[] },
+  input: ListInput & { id: string },
   now: string,
 ): RevisionList[] {
-  return [...lists, { ...input, createdAt: now }];
+  return [...lists, { ...input, displayModes: normalizeModes(input.displayModes), createdAt: now }];
+}
+
+/** Remplace nom, modes et mots d'une liste ; l'identifiant et la date de création restent. */
+export function updateList(lists: readonly RevisionList[], id: string, input: ListInput): RevisionList[] {
+  return lists.map((l) =>
+    l.id === id ? { ...l, name: input.name, displayModes: normalizeModes(input.displayModes), words: [...input.words] } : l,
+  );
+}
+
+/**
+ * Mode de la partie : le mode préféré s'il fait partie des modes de la liste,
+ * sinon le premier mode de la liste ; sans liste, « affiché ».
+ */
+export function playMode(list: RevisionList | undefined, preferred: DisplayMode | null): DisplayMode {
+  if (!list) return 'affiche';
+  if (preferred !== null && list.displayModes.includes(preferred)) return preferred;
+  return list.displayModes[0] ?? 'affiche';
 }
 
 export function removeList(lists: readonly RevisionList[], id: string): RevisionList[] {
   return lists.filter((l) => l.id !== id);
+}
+
+/** Libellé court des modes d'une liste : « Affiché / Dictée ». */
+export function modesLabel(modes: readonly DisplayMode[]): string {
+  return modes.map((m) => DISPLAY_LABELS[m]).join(' / ');
 }

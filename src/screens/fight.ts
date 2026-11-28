@@ -3,7 +3,7 @@ import type { Screen } from '../app/router';
 import { startCombat, nextWord, keystroke, type CombatEvent, type CombatState } from '../game/combat';
 import { accumulate, emptySession, setLastSession, toSessionRecord, type SessionStats } from '../game/session';
 import { recordSession, TECHNIQUE_LABELS } from '../game/progression';
-import { playableWords, HIDE_DELAY_MS, visibleWord } from '../game/revision';
+import { playableWords, playMode, HIDE_DELAY_MS, visibleWord } from '../game/revision';
 import { type CombatOutcome, enemyAfterHit, enemyMaxHp } from '../game/boss';
 import { getLastFirstWord, setLastFirstWord } from '../game/word-order';
 import { buildExercise, usesLists } from '../game/exercise';
@@ -47,7 +47,7 @@ export const fightScreen: Screen = {
     // Liste choisie à l'accueil, mots bloqués retirés.
     const chosen = activeList(loadRevisionLists(store), settings.defaultListId);
     // Les modes caché et dictée ne concernent que les étapes « mots » et « phrases » (D-034).
-    const mode: DisplayMode = listBased ? (chosen?.displayMode ?? 'affiche') : 'affiche';
+    const mode: DisplayMode = listBased ? playMode(chosen, settings.preferredMode) : 'affiche';
     const pool = chosen
       ? playableWords(chosen.words, loadBlockedWords(store))
       : [];

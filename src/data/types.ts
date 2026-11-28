@@ -43,6 +43,8 @@ export interface Settings {
   trainingTechnique: TechniqueId;
   /** Bruitages du combat. Absent = true. */
   soundEnabled: boolean;
+  /** Mode d'affichage préféré pour la partie, s'il fait partie des modes de la liste. Absent = null. */
+  preferredMode: DisplayMode | null;
 }
 
 export interface SessionRecord {
@@ -76,7 +78,8 @@ export interface BlockedWords {
 export interface RevisionList {
   id: string;
   name: string;
-  displayMode: DisplayMode;
+  /** Modes jouables (au moins un, dans l'ordre de DISPLAY_MODES). Ancien format : `displayMode` seul. */
+  displayModes: DisplayMode[];
   words: string[];
   createdAt: string;
 }

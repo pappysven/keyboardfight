@@ -1,4 +1,4 @@
-import type { Difficulty, ParentCode, Settings, TechniqueId } from '../data/types';
+import type { Difficulty, DisplayMode, ParentCode, Settings, TechniqueId } from '../data/types';
 import { TECHNIQUE_IDS } from '../game/progression';
 import type { Store } from './store';
 
@@ -14,7 +14,10 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultListId: null,
   trainingTechnique: 'repos',
   soundEnabled: true,
+  preferredMode: null,
 };
+
+const PLAY_MODES: readonly DisplayMode[] = ['affiche', 'cache-3s', 'dictee'];
 
 const DIFFICULTIES: readonly Difficulty[] = ['facile', 'moyen', 'difficile'];
 
@@ -60,6 +63,8 @@ export function parseSettings(raw: unknown): Settings {
     defaultListId: typeof s.defaultListId === 'string' ? s.defaultListId : null,
     trainingTechnique: parseTechniqueId(s.trainingTechnique),
     soundEnabled: typeof s.soundEnabled === 'boolean' ? s.soundEnabled : true,
+    // Ajout compatible (D-035) : absent ou inconnu = null.
+    preferredMode: PLAY_MODES.includes(s.preferredMode as DisplayMode) ? (s.preferredMode as DisplayMode) : null,
   };
 }
 
@@ -76,5 +81,6 @@ export function saveSettings(store: Store, settings: Settings): boolean {
     defaultListId: settings.defaultListId,
     trainingTechnique: settings.trainingTechnique,
     soundEnabled: settings.soundEnabled,
+    preferredMode: settings.preferredMode,
   });
 }

@@ -1,7 +1,8 @@
 import { h } from '../app/dom';
 import type { Screen } from '../app/router';
+import type { RevisionList, TechniqueId } from '../data/types';
 import { activeList, selectList } from '../game/selection';
-import { DISPLAY_LABELS } from '../game/revision';
+import { DISPLAY_LABELS, modesLabel, playMode } from '../game/revision';
 import { createAppStore } from '../storage/store';
 import { loadRevisionLists } from '../storage/revision-repo';
 import { loadSettings, saveSettings } from '../storage/settings-repo';
@@ -18,10 +19,44 @@ export const homeScreen: Screen = {
     const unlockedSteps = TECHNIQUE_IDS.filter((id) => progression.techniques[id].unlockedAt !== null);
 
     /** Ce que l'étape choisie fait travailler, en une ligne. */
+    function currentStep(): TechniqueId {
+      return unlockedSteps.includes(settings.trainingTechnique) ? settings.trainingTechnique : 'repos';
+    }
+
     function stepHint(): string {
-      const id = unlockedSteps.includes(settings.trainingTechnique) ? settings.trainingTechnique : 'repos';
+      const id = currentStep();
       if (usesLists(id)) return 'Les mots de la liste choisie, chacun une fois.';
       return `Touches travaillées : ${keysLabel(id)}`;
+    }
+
+    /** Choix du mode de la partie, quand la liste en propose plusieurs et que l'étape joue la liste. */
+    function modeSection(current: RevisionList | undefined): HTMLElement | null {
+      if (!current || current.displayModes.length < 2 || !usesLists(currentStep())) return null;
+      const chosenMode = playMode(current, settings.preferredMode);
+      return h(
+        'section',
+        { className: 'panel-section', 'aria-labelledby': 'h-mode' },
+        h('h2', { className: 'section-title', id: 'h-mode' }, 'Mode de la partie'),
+        h(
+          'div',
+          { className: 'chips' },
+          ...current.displayModes.map((m) =>
+            h(
+              'button',
+              {
+                className: 'btn btn--small',
+                'aria-pressed': String(chosenMode === m),
+                onClick: () => {
+                  settings.preferredMode = m;
+                  saveSettings(store, settings);
+                  render();
+                },
+              },
+              DISPLAY_LABELS[m],
+            ),
+          ),
+        ),
+      );
     }
 
     function render(): void {
@@ -78,12 +113,13 @@ export const homeScreen: Screen = {
                           render();
                         },
                       },
-                      `${l.name} · ${DISPLAY_LABELS[l.displayMode]}`,
+                      `${l.name} · ${modesLabel(l.displayModes)}`,
                     ),
                   ),
                 ),
               )
             : h('p', { className: 'lead' }, 'Aucune liste : le combat utilise un mot de démonstration.'),
+          modeSection(current),
           h(
             'div',
             { className: 'actions' },
