@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseManifest } from '../sprites/manifest';
-import { DECOR_IDS, drawFight, ENEMY_IDS, pickRandom } from './roster';
+import { DECOR_IDS, drawFight, ENEMY_IDS, pickRandom, withArticle } from './roster';
 
 describe('tirage au sort', () => {
   it('ne retire jamais le précédent quand il y a le choix', () => {
@@ -42,5 +42,12 @@ describe('fichiers du catalogue', () => {
 
   it('chaque décor existe', () => {
     for (const id of DECOR_IDS) expect(decors[`../../public/decor/${id}.png`]).toBeDefined();
+  });
+});
+
+describe('article devant le nom de l’adversaire', () => {
+  it('élide devant une voyelle, pas devant une consonne', () => {
+    expect(withArticle('Ogre de jade')).toBe('L’Ogre de jade');
+    expect(withArticle('Gardien de nuit')).toBe('Le Gardien de nuit');
   });
 });

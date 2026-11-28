@@ -4,7 +4,8 @@ import { startCombat, nextWord, keystroke, type CombatEvent, type CombatState } 
 import { accumulate, emptySession, setLastSession, toSessionRecord, type SessionStats } from '../game/session';
 import { recordSession, TECHNIQUE_LABELS } from '../game/progression';
 import { playableWords, HIDE_DELAY_MS, visibleWord } from '../game/revision';
-import { CombatOutcome, ENEMY_MAX_HP, enemyAfterHit, listFinished } from '../game/boss';
+import { type CombatOutcome, enemyAfterHit, enemyMaxHp } from '../game/boss';
+import { getLastFirstWord, setLastFirstWord, shuffleWords } from '../game/word-order';
 import { activeList } from '../game/selection';
 import type { DisplayMode } from '../data/types';
 import { createAppStore } from '../storage/store';
@@ -17,7 +18,7 @@ import { createSfx } from '../audio/sfx';
 import { createSpriteView, type SpriteView } from '../sprites/sprite';
 import { loadManifest, POSE_NAMES, type LoadedManifest } from '../sprites/manifest';
 import { createArena } from './fight-fx';
-import { drawFight } from '../game/roster';
+import { drawFight, withArticle } from '../game/roster';
 
 const MAX_HP = 100;
 /** Mot de démonstration fictif, utilisé seulement sans liste de révision (AGENTS.md). */
@@ -40,13 +41,17 @@ export const fightScreen: Screen = {
     const pool = chosen
       ? playableWords(chosen.words, loadBlockedWords(store))
       : [];
-    const words = pool.length > 0 ? pool : [DEMO_WORD];
+    // Chaque mot une fois, dans un ordre tiré au sort ; jamais le même premier mot
+    // que le combat précédent (D-033).
+    const hasList = pool.length > 0;
+    const words = hasList ? shuffleWords(pool, Math.random, getLastFirstWord()) : [DEMO_WORD];
+    if (hasList) setLastFirstWord(words[0] ?? null);
     let wordIndex = 0;
     let wordShownAt = performance.now();
-    // Le Gardien : vie propre, et la fin de liste lui donne la victoire (D-029).
-    const hasList = pool.length > 0;
-    let enemyHp = ENEMY_MAX_HP;
-    let wordsDone = 0;
+    // Vie de l'adversaire = bonnes touches nécessaires pour toute la liste :
+    // il tombe sur la dernière lettre du dernier mot (D-033).
+    const enemyMaxHpValue = enemyMaxHp(hasList ? words : []);
+    let enemyHp = enemyMaxHpValue;
     let ended = false;
 
     let state: CombatState = startCombat(settings.difficulty, MAX_HP, words[0] ?? DEMO_WORD);
@@ -124,10 +129,10 @@ export const fightScreen: Screen = {
         h('span', { className: 'word__todo' }, shown ?? '_'.repeat(rest.length)),
       );
       arena.setHp('hero', state.hp / state.maxHp);
-      arena.setHp('enemy', enemyHp / ENEMY_MAX_HP);
+      arena.setHp('enemy', enemyHp / enemyMaxHpValue);
     }
 
-    /** Passe au mot suivant de la liste et relance le délai de masquage éventuel. */
+    /** Passe au mot suivant et relance le délai de masquage éventuel. Sans liste, le mot de démonstration revient. */
     function startNextWord(): void {
       wordIndex = (wordIndex + 1) % words.length;
       state = nextWord(state, words[wordIndex] ?? DEMO_WORD);
@@ -270,7 +275,7 @@ export const fightScreen: Screen = {
       if (step.events.some((e) => e.type === 'hit')) {
         enemyHp = enemyAfterHit(enemyHp);
         if (enemyHp === 0) {
-          feedback.textContent = `Le ${enemyName} est vaincu !`;
+          feedback.textContent = `${withArticle(enemyName)} est vaincu !`;
           render();
           flash(opponent, 'ko', 0, 'opponent');
           arena.move('enemy', 'fall');
@@ -284,22 +289,6 @@ export const fightScreen: Screen = {
         }
       }
       if (step.events.some((e) => e.type === 'word-done')) {
-        wordsDone += 1;
-        if (hasList && listFinished(wordsDone, pool.length)) {
-          if (settings.difficulty === 'facile') {
-            // En facile, l'enfant ne peut pas perdre : la liste recommence.
-            feedback.textContent = 'La liste recommence.';
-            wordsDone = 0;
-          } else {
-            feedback.textContent = `La liste est finie : le ${enemyName} gagne.`;
-            render();
-            flash(opponent, 'win', 1600, 'opponent');
-            arena.move('enemy', 'hop');
-            arena.banner('FIN DE LISTE', 'info');
-            endFight('enemy-wins', 1500);
-            return;
-          }
-        }
         startNextWord();
       }
       render();

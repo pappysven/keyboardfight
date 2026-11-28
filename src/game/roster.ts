@@ -29,3 +29,11 @@ export function drawFight(random: () => number = Math.random): { enemyId: string
   lastDecor = pickRandom(DECOR_IDS, lastDecor, random);
   return { enemyId: lastEnemy, decorId: lastDecor };
 }
+
+/**
+ * Nom de l'adversaire précédé de l'article défini, avec élision devant une voyelle ou un h :
+ * « Le Gardien de nuit », « L’Ogre de jade ».
+ */
+export function withArticle(name: string): string {
+  return /^[aeiouyhàâéèêëîïôöùûü]/i.test(name) ? `L’${name}` : `Le ${name}`;
+}

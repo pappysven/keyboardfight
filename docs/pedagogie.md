@@ -22,7 +22,9 @@ Le combat est un jeu de combat en pixel art vu de côté. Chaque bonne touche es
 
 | Élément | Règle |
 |---|---|
-| **Coup** | Chaque bonne touche porte un coup à l'adversaire. |
+| **Coup** | Chaque bonne touche porte un coup à l'adversaire et lui retire 1 point de vie. Une faute ne lui rend jamais de vie. |
+| **Vie de l'adversaire** | Avec une liste : le nombre de bonnes touches nécessaires pour taper toute la liste. L'adversaire tombe exactement sur la dernière lettre du dernier mot (D-033). Sans liste : 20 points. |
+| **Ordre des mots** | Chaque mot jouable de la liste est tapé une fois par partie, dans un ordre tiré au sort ; le premier mot change d'un combat à l'autre (D-033). |
 | **Combo** | 5 bonnes touches rapides d'affilée font un combo. Une faute coupe le combo. « Rapide » = intervalle entre deux bonnes touches ≤ 1,2 s (valeur provisoire, D-012). |
 | **PERFECT** | Un mot tapé entièrement sans aucune faute. Indépendant de la vitesse. |
 | **Riposte** | Une erreur déclenche une riposte de l'adversaire, qui retire 10 % des PV max à l'enfant (valeur provisoire, D-013). |
@@ -32,7 +34,7 @@ Le combat est un jeu de combat en pixel art vu de côté. Chaque bonne touche es
 
 | Difficulté | Plancher | Conséquence |
 |---|---|---|
-| **Facile** | 25 % des PV max | L'enfant ne peut pas perdre. En fin de liste, la liste recommence jusqu'à la défaite du Gardien (D-029). |
+| **Facile** | 25 % des PV max | L'enfant ne peut pas perdre. La partie se termine par la défaite de l'adversaire, à la fin de la liste (D-033). |
 | **Moyen** | 0 % | Une défaite est possible. |
 | **Difficile** | 0 % | Une défaite est possible. |
 
