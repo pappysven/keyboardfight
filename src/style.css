@@ -84,6 +84,12 @@ body {
   color: var(--color-muted);
 }
 
+.step-keys {
+  margin: 0.5rem 0 0;
+  color: var(--color-muted);
+  letter-spacing: 0.05em;
+}
+
 .status {
   margin: 0;
   color: var(--color-muted);

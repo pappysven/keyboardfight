@@ -28,6 +28,20 @@ repos ───────────┤           │                 ├─�
 
 > Les touches du Mac cible (chiffres avec Maj, touches mortes des accents composés) restent à vérifier sur la machine réelle avant le lot « mots ».
 
+## Contenu des exercices (D-034, provisoire)
+
+Le combat dépend de l'étape travaillée (`src/game/exercise.ts`).
+
+| Étapes | Contenu |
+|---|---|
+| `repos`, `haute`, `basse`, `maj-accents`, `chiffres` | 15 éléments par combat : des **groupes générés** de 2 à 4 touches (environ 70 % de touches de l'étape, le reste parmi les touches déjà travaillées), complétés par les **mots de la liste choisie** qui n'utilisent que des touches déjà travaillées (au plus 40 %). Le tout est mélangé. Le texte est toujours affiché. |
+| `mots`, `phrases` | Les mots jouables de la liste choisie, chacun une fois, dans un ordre tiré au sort (D-033). Les modes « caché après 3 s » et « dictée » s'appliquent ici seulement. |
+
+- Les touches sont **cumulées** : une étape inclut celles de ses prérequis (« haute » = repos + haute).
+- `maj-accents` : majuscules en tête de groupe seulement, accents `é è à ç`. Pas de majuscules accentuées (Maj + é donne « 2 » sur AZERTY Mac) ni de touches mortes pour l'instant.
+- Pas d'espace entre les éléments : chaque groupe se tape comme un mot.
+- La vie de l'adversaire vaut toujours le nombre de touches de l'exercice (D-033).
+
 ## Critère de déblocage
 
 Une étape se débloque lorsque **toutes ses prérequises** sont maîtrisées : **précision ≥ 90 % sur chacune des 3 dernières sessions** de la prérequise.

@@ -230,3 +230,14 @@ Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée qui
   - L'issue « l'adversaire gagne à la fin de la liste » disparaît. En facile, la liste ne recommence plus. En moyen et difficile, la seule défaite reste la vie de l'enfant à 0 (D-009, D-015).
   - Sans liste (mot de démonstration) : 20 points de vie, comme avant.
 - **Statut** : à confirmer après un test avec l'enfant, en particulier la durée d'une partie avec une longue liste (la pause reste proposée, D-019).
+
+## D-034 — Le contenu du combat dépend de l'étape travaillée
+- **Date** : 2026-11-28
+- **Contexte** : le combat jouait toujours les mots de la liste, quelle que soit l'étape. Sur « rangée de repos », l'enfant tapait des mots utilisant tout le clavier, et la précision enregistrée sur cette étape ne mesurait pas la rangée de repos : l'arbre de techniques n'entraînait rien de précis.
+- **Décision** (proposée à l'humain, lot demandé) : `src/game/exercise.ts`, détail dans docs/progression.md (« Contenu des exercices »).
+  - Étapes de touches : 15 groupes de 2 à 4 touches (70 % de touches de l'étape), complétés par les mots de la liste composés uniquement de touches déjà travaillées (40 % au plus), mélangés.
+  - Mots et phrases : la liste, chaque mot une fois (D-033). Les modes caché et dictée ne s'appliquent qu'à ces étapes.
+  - L'accueil affiche les touches travaillées par l'étape choisie.
+  - L'étape travaillée est fixée au début du combat (et non plus à la fin), pour que le contenu et l'enregistrement de la session portent sur la même étape.
+- **Limites** : pas d'espace entre les éléments ; pas de majuscules accentuées ni de touches mortes (à vérifier sur le Mac, D-004) ; « phrases » joue des mots tant que les listes ne contiennent pas de phrases.
+- **Statut** : **provisoire** (longueur 15, proportions 70 % et 40 %), à calibrer avec l'enfant.
