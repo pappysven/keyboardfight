@@ -180,6 +180,19 @@ body {
   margin: 0;
 }
 
+.typing-capture {
+  /* Champ de frappe invisible mais focalisable (Safari ignore display: none). */
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  caret-color: transparent;
+}
+
 .word__done {
   color: var(--color-gold);
 }

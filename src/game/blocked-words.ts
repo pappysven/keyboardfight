@@ -3,11 +3,11 @@ import type { BlockedWord } from '../data/types';
 export const MAX_WORD_LENGTH = 40;
 
 /**
- * Normalise une saisie parent : minuscules, sans espaces autour.
+ * Normalise une saisie parent : forme NFC (accents recomposés, D-037), minuscules, sans espaces autour.
  * Renvoie null si la saisie n'est pas un mot (vide, trop longue, caractères interdits).
  */
 export function normalizeWord(input: string): string | null {
-  const word = input.trim().toLocaleLowerCase('fr-FR');
+  const word = input.normalize('NFC').trim().toLocaleLowerCase('fr-FR');
   if (word.length === 0 || word.length > MAX_WORD_LENGTH) return null;
   if (!/^[\p{L}'’-]+$/u.test(word)) return null;
   return word;
