@@ -350,6 +350,42 @@ body {
   gap: var(--space-1);
 }
 
+.rule-card {
+  border: 2px solid var(--color-gold);
+  padding: var(--space-1);
+  display: grid;
+  gap: 0.5rem;
+}
+
+.rule-card p {
+  margin: 0;
+}
+
+.answer-timer {
+  height: 6px;
+  width: min(100%, 320px);
+  background: var(--color-muted);
+  opacity: 0.6;
+}
+
+.answer-timer__bar {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--color-gold);
+}
+
+.verb-preview {
+  color: var(--color-muted);
+}
+
+.prompt {
+  font-family: var(--font-hud);
+  font-size: clamp(14px, 3.5vw, 18px);
+  color: var(--color-muted);
+  margin: 0;
+}
+
 .word-list__item {
   display: flex;
   justify-content: space-between;

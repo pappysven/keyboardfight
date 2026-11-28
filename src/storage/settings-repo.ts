@@ -1,4 +1,4 @@
-import type { Activity, Difficulty, DisplayMode, ParentCode, Settings, TechniqueId } from '../data/types';
+import type { Activity, Difficulty, DisplayMode, Tense, VerbMode, ParentCode, Settings, TechniqueId } from '../data/types';
 import { TECHNIQUE_IDS } from '../game/progression';
 import type { Store } from './store';
 
@@ -16,7 +16,14 @@ export const DEFAULT_SETTINGS: Settings = {
   soundEnabled: true,
   preferredMode: null,
   activity: 'clavier',
+  defaultVerbListId: null,
+  preferredVerbMode: null,
+  preferredTense: null,
 };
+
+const ACTIVITIES: readonly Activity[] = ['clavier', 'revision', 'verbes'];
+const VERB_MODES: readonly VerbMode[] = ['modele', 'modele-3s', 'a-trouver'];
+const TENSE_IDS: readonly Tense[] = ['futur-indicatif'];
 
 const PLAY_MODES: readonly DisplayMode[] = ['affiche', 'cache-3s', 'dictee'];
 
@@ -67,7 +74,11 @@ export function parseSettings(raw: unknown): Settings {
     // Ajout compatible (D-035) : absent ou inconnu = null.
     preferredMode: PLAY_MODES.includes(s.preferredMode as DisplayMode) ? (s.preferredMode as DisplayMode) : null,
     // Ajout compatible (D-036) : absent ou inconnu = 'clavier'.
-    activity: s.activity === 'revision' ? ('revision' satisfies Activity) : 'clavier',
+    activity: ACTIVITIES.includes(s.activity as Activity) ? (s.activity as Activity) : 'clavier',
+    // Ajouts compatibles (D-038).
+    defaultVerbListId: typeof s.defaultVerbListId === 'string' ? s.defaultVerbListId : null,
+    preferredVerbMode: VERB_MODES.includes(s.preferredVerbMode as VerbMode) ? (s.preferredVerbMode as VerbMode) : null,
+    preferredTense: TENSE_IDS.includes(s.preferredTense as Tense) ? (s.preferredTense as Tense) : null,
   };
 }
 
@@ -86,5 +97,8 @@ export function saveSettings(store: Store, settings: Settings): boolean {
     soundEnabled: settings.soundEnabled,
     preferredMode: settings.preferredMode,
     activity: settings.activity,
+    defaultVerbListId: settings.defaultVerbListId,
+    preferredVerbMode: settings.preferredVerbMode,
+    preferredTense: settings.preferredTense,
   });
 }

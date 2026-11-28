@@ -54,7 +54,10 @@ Les types sont dans `src/data/types.ts`. Ce fichier est la référence de code ;
     "trainingTechnique": "repos",
     "soundEnabled": true,
     "preferredMode": null,
-    "activity": "clavier"
+    "activity": "clavier",
+    "defaultVerbListId": null,
+    "preferredVerbMode": null,
+    "preferredTense": null
   }
 }
 ```
@@ -63,7 +66,8 @@ Les types sont dans `src/data/types.ts`. Ce fichier est la référence de code ;
 - `soundEnabled` : bruitages du combat, `true` par défaut ; une donnée sans ce champ se lit comme `true` (D-031).
 - `trainingTechnique` : étape travaillée (`TechniqueId`), `"repos"` par défaut (D-028).
 - `preferredMode` : mode d'affichage choisi à l'accueil pour la partie (`DisplayMode` ou `null`). Il ne s'applique que s'il fait partie des modes de la liste jouée ; sinon, le premier mode de la liste. Absent ou inconnu = `null` (D-035).
-- `activity` : activité choisie à l'accueil, `"clavier"` (entraînement par étape) ou `"revision"` (révision d'une liste). Absente ou inconnue = `"clavier"` (D-036).
+- `activity` : activité choisie à l'accueil, `"clavier"` (entraînement par étape) ou `"revision"` (révision d'une liste). Absente ou inconnue = `"clavier"` (D-036). `"verbes"` : conjugaison (D-038).
+- `defaultVerbListId`, `preferredVerbMode`, `preferredTense` : liste de verbes, mode et temps choisis à l'accueil ; absents = `null` (D-038).
 - `defaultListId` : identifiant de la liste jouée par défaut (`null` = la première). Champ ajouté sans changer la version : une donnée sans ce champ se lit comme `null` (D-026).
 - `sessionMinutes` : `5` | `10`.
 - `parentCode` : `null` tant que le code n'est pas défini. Sinon :
@@ -145,3 +149,28 @@ Chaque session enregistrée :
 | `"dictee"` | Le mot n'est jamais affiché ; il est lu par la voix du Mac (D-024) | Dictée |
 
 - Les mots de l'enfant ne sont jamais copiés dans le dépôt, ni dans les tests, ni dans la documentation. Les tests utilisent des chaînes fictives.
+
+## Listes de verbes — `kf.verb-lists`
+
+```json
+{
+  "schemaVersion": 1,
+  "data": {
+    "lists": [
+      {
+        "id": "v-1",
+        "name": "Semaine du 30",
+        "tenses": ["futur-indicatif"],
+        "modes": ["modele", "a-trouver"],
+        "verbs": ["verbe1", "se verbe2"],
+        "createdAt": "2026-11-28T18:00:00.000Z"
+      }
+    ]
+  }
+}
+```
+
+- `tenses` : temps travaillés, au moins un. Valeur prise en charge : `"futur-indicatif"` (D-038).
+- `modes` : au moins un. `"modele"` (réponse affichée), `"modele-3s"` (réponse affichée 3 s), `"a-trouver"` (réponse masquée, révélée après une faute).
+- `verbs` : infinitifs normalisés (NFC, minuscules, `se ` ou `s'` pour les pronominaux). Un verbe non pris en charge par le moteur est refusé à la saisie et ignoré à la lecture.
+- Comme les listes de mots, ces listes ne sont jamais copiées dans le dépôt.

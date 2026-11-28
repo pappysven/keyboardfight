@@ -1,6 +1,6 @@
 import { h } from '../app/dom';
 import type { Screen } from '../app/router';
-import type { Activity, RevisionList, TechniqueId } from '../data/types';
+import type { Activity, RevisionList, TechniqueId, VerbList } from '../data/types';
 import { activeList, selectList } from '../game/selection';
 import { DISPLAY_LABELS, modesLabel, playMode } from '../game/revision';
 import { createAppStore } from '../storage/store';
@@ -9,10 +9,14 @@ import { loadSettings, saveSettings } from '../storage/settings-repo';
 import { loadProgression } from '../storage/progression-repo';
 import { TECHNIQUE_IDS, TECHNIQUE_LABELS } from '../game/progression';
 import { isKeyTechnique, keysLabel } from '../game/exercise';
+import { loadVerbLists } from '../storage/verb-repo';
+import { activeVerbList, VERB_MODE_LABELS, verbModesLabel, verbPlayMode, verbPlayTense } from '../game/verbs';
+import { TENSE_LABELS } from '../game/conjugation';
 
 const ACTIVITY_LABELS: Record<Activity, string> = {
   clavier: 'Entraîner le clavier',
   revision: 'Réviser une liste',
+  verbes: 'Conjuguer des verbes',
 };
 
 /**
@@ -24,6 +28,7 @@ export const homeScreen: Screen = {
   mount(root, navigate) {
     const store = createAppStore();
     const lists = loadRevisionLists(store);
+    const verbLists = loadVerbLists(store);
     const settings = loadSettings(store);
     const progression = loadProgression(store, new Date().toISOString());
     const keySteps = TECHNIQUE_IDS.filter(
@@ -40,9 +45,11 @@ export const homeScreen: Screen = {
       return keySteps.includes(settings.trainingTechnique) ? settings.trainingTechnique : 'repos';
     }
 
-    /** Activité effective : sans liste, la révision n'est pas possible. */
+    /** Activité effective : sans liste (de mots ou de verbes), l'activité correspondante n'est pas possible. */
     function currentActivity(): Activity {
-      return settings.activity === 'revision' && lists.length > 0 ? 'revision' : 'clavier';
+      if (settings.activity === 'revision' && lists.length > 0) return 'revision';
+      if (settings.activity === 'verbes' && verbLists.length > 0) return 'verbes';
+      return 'clavier';
     }
 
     function chips(...buttons: HTMLElement[]): HTMLElement {
@@ -60,6 +67,16 @@ export const homeScreen: Screen = {
         h('h2', { className: 'section-title', id }, title),
         ...content,
       );
+    }
+
+    /** Ce qu'il faut créer dans l'espace parent pour débloquer une activité, ou une chaîne vide. */
+    function missingListsHint(): string {
+      if (lists.length === 0 && verbLists.length === 0) {
+        return 'Pour réviser des mots ou conjuguer des verbes, crée d’abord une liste dans l’espace parent.';
+      }
+      if (lists.length === 0) return 'Pour réviser des mots, crée d’abord une liste de mots dans l’espace parent.';
+      if (verbLists.length === 0) return 'Pour conjuguer, crée d’abord une liste de verbes dans l’espace parent.';
+      return '';
     }
 
     function activitySection(activity: Activity): HTMLElement {
@@ -80,10 +97,17 @@ export const homeScreen: Screen = {
             },
             lists.length === 0 ? { disabled: 'true' } : {},
           ),
+          chip(
+            ACTIVITY_LABELS.verbes,
+            activity === 'verbes',
+            () => {
+              settings.activity = 'verbes';
+              save();
+            },
+            verbLists.length === 0 ? { disabled: 'true' } : {},
+          ),
         ),
-        lists.length === 0
-          ? h('p', { className: 'step-keys' }, 'Pour réviser, crée d’abord une liste dans l’espace parent.')
-          : null,
+        missingListsHint() ? h('p', { className: 'step-keys' }, missingListsHint()) : null,
       );
     }
 
@@ -141,6 +165,63 @@ export const homeScreen: Screen = {
       return out;
     }
 
+    function verbSections(current: VerbList | undefined): HTMLElement[] {
+      const out = [
+        section(
+          'h-verbs',
+          'Liste de verbes',
+          chips(
+            ...verbLists.map((l) =>
+              chip(`${l.name} · ${verbModesLabel(l.modes)}`, current?.id === l.id, () => {
+                settings.defaultVerbListId = l.id;
+                save();
+              }),
+            ),
+          ),
+          h(
+            'p',
+            { className: 'step-keys' },
+            `Conjugue chaque verbe au ${TENSE_LABELS[verbPlayTense(current, settings.preferredTense)].toLowerCase()}.`,
+          ),
+        ),
+      ];
+      if (current && current.tenses.length > 1) {
+        const tense = verbPlayTense(current, settings.preferredTense);
+        out.push(
+          section(
+            'h-tense',
+            'Temps',
+            chips(
+              ...current.tenses.map((t) =>
+                chip(TENSE_LABELS[t], tense === t, () => {
+                  settings.preferredTense = t;
+                  save();
+                }),
+              ),
+            ),
+          ),
+        );
+      }
+      if (current && current.modes.length > 1) {
+        const mode = verbPlayMode(current, settings.preferredVerbMode);
+        out.push(
+          section(
+            'h-verb-mode',
+            'Mode de la partie',
+            chips(
+              ...current.modes.map((m) =>
+                chip(VERB_MODE_LABELS[m], mode === m, () => {
+                  settings.preferredVerbMode = m;
+                  save();
+                }),
+              ),
+            ),
+          ),
+        );
+      }
+      return out;
+    }
+
     function render(): void {
       const activity = currentActivity();
       const current = activeList(lists, settings.defaultListId);
@@ -151,7 +232,11 @@ export const homeScreen: Screen = {
           h('h1', { className: 'title' }, 'KeyboardFight'),
           h('p', { className: 'lead' }, 'Tape juste, puis frappe fort.'),
           activitySection(activity),
-          ...(activity === 'revision' ? revisionSections(current) : [keyboardSection()]),
+          ...(activity === 'revision'
+            ? revisionSections(current)
+            : activity === 'verbes'
+              ? verbSections(activeVerbList(verbLists, settings.defaultVerbListId))
+              : [keyboardSection()]),
           h(
             'div',
             { className: 'actions' },

@@ -19,6 +19,7 @@ import {
 import { loadSettings, saveSettings } from '../storage/settings-repo';
 import { saveProgression } from '../storage/progression-repo';
 import { createAppStore, type Store } from '../storage/store';
+import { createVerbSection } from './parent-verbs';
 
 /**
  * Déverrouillage valable pour une visite seulement : quitter l'écran re-verrouille.
@@ -56,6 +57,21 @@ export const parentScreen: Screen = {
       if (!active) return;
       root.replaceChildren(view());
     }
+
+    // Listes de verbes à conjuguer (D-038) : section à part, même fonctionnement que les listes de mots.
+    const verbSection = createVerbSection({
+      store,
+      root,
+      report: (m) => {
+        error = m.error ?? '';
+        notice = m.notice ?? '';
+        render();
+      },
+      rerender: () => {
+        error = '';
+        render();
+      },
+    });
 
     function message(): HTMLElement[] {
       const out: HTMLElement[] = [];
@@ -550,6 +566,7 @@ export const parentScreen: Screen = {
         settingsSection(),
         blockedSection(),
         revisionSection(),
+        verbSection.view(),
         codeSection(),
         progressionSection(),
         h(
