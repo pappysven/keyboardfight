@@ -7,6 +7,8 @@ import { playableWords, playMode, HIDE_DELAY_MS, visibleWord } from '../game/rev
 import { type CombatOutcome, enemyAfterHit, enemyMaxHp } from '../game/boss';
 import { getLastFirstWord, setLastFirstWord } from '../game/word-order';
 import { planFight, usesLists } from '../game/exercise';
+import { forTyping } from '../game/typing';
+import { createTypingCapture } from '../app/typing-capture';
 import { activeList } from '../game/selection';
 import type { DisplayMode, TechniqueId } from '../data/types';
 import { createAppStore } from '../storage/store';
@@ -55,7 +57,8 @@ export const fightScreen: Screen = {
     // Les modes caché et dictée ne concernent que la révision d'une liste.
     const mode: DisplayMode = revision ? playMode(chosen, settings.preferredMode) : 'affiche';
     const hasList = plan.words.length > 0;
-    const words = hasList ? plan.words : [DEMO_WORD];
+    // Forme canonique pour la frappe : accents recomposés, apostrophe droite (D-037).
+    const words = hasList ? plan.words.map(forTyping) : [DEMO_WORD];
     if (hasList) setLastFirstWord(words[0] ?? null);
     let wordIndex = 0;
     let wordShownAt = performance.now();
@@ -82,6 +85,8 @@ export const fightScreen: Screen = {
     const sfx = createSfx(settings.soundEnabled && mode !== 'dictee');
     const word = h('p', { className: 'word', 'aria-live': 'off' });
     const feedback = h('p', { className: 'feedback', role: 'status' }, ' ');
+    // Champ invisible qui reçoit la frappe : gère les touches mortes (^ puis e = ê), D-037.
+    const capture = createTypingCapture((c) => onChar(c));
     const pauseSlot = h('div', { className: 'pause-slot' });
     /** Dictée seulement : relecture du mot. Hors tabulation pour ne pas interférer avec la frappe. */
     const replay = h(
@@ -90,7 +95,10 @@ export const fightScreen: Screen = {
         className: 'btn btn--small',
         tabindex: '-1',
         hidden: mode !== 'dictee',
-        onClick: () => speak(state.target),
+        onClick: () => {
+          speak(state.target);
+          capture.focus();
+        },
       },
       'Réécouter',
     );
@@ -116,6 +124,7 @@ export const fightScreen: Screen = {
         ),
         arena.el,
         word,
+        capture.el,
         replay,
         feedback,
         pauseSlot,
@@ -249,7 +258,7 @@ export const fightScreen: Screen = {
         window.clearTimeout(hideTimer);
         window.clearTimeout(playerPoseTimer);
         window.clearTimeout(opponentPoseTimer);
-        window.removeEventListener('keydown', onKeydown);
+        capture.destroy();
         stopSpeaking();
         const now = new Date().toISOString();
         let unlocked: TechniqueId[] = [];
@@ -266,11 +275,10 @@ export const fightScreen: Screen = {
       }, delayMs);
     }
 
-    function onKeydown(event: KeyboardEvent): void {
+    /** Un caractère réellement saisi (accents composés compris), lu par le champ de frappe (D-037). */
+    function onChar(char: string): void {
       if (ended) return;
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key.length !== 1) return;
-      const step = keystroke(state, event.key, performance.now());
+      const step = keystroke(state, char, performance.now());
       state = step.state;
       stats = accumulate(stats, step.events);
       announce(step.events);
@@ -302,7 +310,7 @@ export const fightScreen: Screen = {
     }
 
     render();
-    window.addEventListener('keydown', onKeydown);
+    capture.focus();
     if (mode === 'cache-3s') {
       hideTimer = window.setTimeout(render, HIDE_DELAY_MS);
     }
@@ -337,7 +345,7 @@ export const fightScreen: Screen = {
       window.clearTimeout(hideTimer);
       window.clearTimeout(playerPoseTimer);
       window.clearTimeout(opponentPoseTimer);
-      window.removeEventListener('keydown', onKeydown);
+      capture.destroy();
       stopSpeaking();
       arena.destroy();
       sfx.close();

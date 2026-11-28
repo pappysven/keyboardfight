@@ -261,3 +261,14 @@ Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée qui
   - Une révision mesure l'orthographe, pas les touches : elle **n'est pas comptée** dans l'arbre de techniques. Le titre du combat affiche « RÉVISION · nom de la liste ».
   - Règle pure : `planFight` (`src/game/exercise.ts`), testée.
 - **Question ouverte** : les étapes `mots` et `phrases` de l'arbre ne sont plus proposées. À garder comme jalons, à retirer, ou à brancher sur la révision ?
+
+## D-037 — Frappe lue comme du texte saisi : accents à touche morte fiables
+- **Date** : 2026-11-28
+- **Contexte** : retour du parent : sur le Mac, les accents circonflexes (^ puis e) ne passaient qu'une fois sur deux. Le combat lisait `keydown` ; selon le navigateur et le moment, l'événement porte « Dead », « e » ou « ê ». Un « e » comptait comme une faute.
+- **Décision** :
+  - La frappe est lue par un champ de saisie invisible (`src/app/typing-capture.ts`) : pendant une composition (touche morte en attente), on attend ; à chaque saisie terminée, le texte inséré est envoyé au moteur caractère par caractère, puis le champ est vidé (aucun doublon entre `compositionend` et `input`).
+  - Mots et caractères tapés sont ramenés à la forme NFC (`src/game/typing.ts`) : un accent collé sous forme décomposée devient le même caractère qu'un accent tapé. `normalizeWord` recompose aussi les mots saisis par le parent.
+  - L'apostrophe typographique ’ d'une liste se tape avec la touche ' du clavier.
+  - Le focus revient au champ de frappe après un clic dans l'arène ou sur « Réécouter ».
+- **Conséquences** : les accents à touche morte (ê, î, ô, û, ë, ï, ü…) sont jouables. Règle du moteur inchangée.
+- **À vérifier** : sur Safari macOS avec l'enfant (la vérification automatique simule la composition dans Chrome).
