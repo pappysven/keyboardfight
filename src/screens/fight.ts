@@ -18,7 +18,7 @@ import { createSfx } from '../audio/sfx';
 import { createSpriteView, type SpriteView } from '../sprites/sprite';
 import { loadManifest, POSE_NAMES, type LoadedManifest } from '../sprites/manifest';
 import { createArena } from './fight-fx';
-import { drawFight } from '../game/roster';
+import { drawFight, withArticle } from '../game/roster';
 
 const MAX_HP = 100;
 /** Mot de démonstration fictif, utilisé seulement sans liste de révision (AGENTS.md). */
@@ -275,7 +275,7 @@ export const fightScreen: Screen = {
       if (step.events.some((e) => e.type === 'hit')) {
         enemyHp = enemyAfterHit(enemyHp);
         if (enemyHp === 0) {
-          feedback.textContent = `Le ${enemyName} est vaincu !`;
+          feedback.textContent = `${withArticle(enemyName)} est vaincu !`;
           render();
           flash(opponent, 'ko', 0, 'opponent');
           arena.move('enemy', 'fall');
