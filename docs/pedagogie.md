@@ -6,6 +6,7 @@ Public : un enfant de 9 ans, TDAH. Objectif : apprendre à taper au clavier et r
 
 - **Sessions courtes** : 5 à 10 minutes (réglage parent, défaut 5 min). Une session se termine d'elle-même.
 - **Pas de chrono punitif** : aucun compte à rebours, aucun « trop lent », aucune vitesse affichée comme une note.
+  - **Exception décidée par le parent (D-039)** : en conjugaison, un délai de réponse existe en moyen et en difficile (aucun en facile). Il s'affiche comme une barre qui rétrécit, sans chiffres. Quand il est dépassé : une seule riposte, et la réponse s'affiche pour être recopiée.
 - **Précision avant vitesse** : un mot juste mais lent vaut mieux qu'un mot rapide et faux. Le PERFECT ne tient pas compte du temps.
 - **Pause proposée** : à la fin de la durée choisie, le jeu propose une pause. Elle n'est jamais imposée ni bloquante ; continuer ne retire rien.
 - **Aucune distraction pendant la saisie** :

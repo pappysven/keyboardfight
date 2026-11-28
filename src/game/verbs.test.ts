@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { VerbList } from '../data/types';
 import {
+  answerDelayMs,
   buildVerbItems,
+  VERB_ROUND_LENGTH,
   createVerbList,
   updateVerbList,
   verbPlayMode,
@@ -32,25 +34,45 @@ const list: VerbList = {
 };
 
 describe('partie de conjugaison', () => {
-  it('chaque verbe une fois, consigne « pronom · infinitif », réponse conjuguée', () => {
+  it('12 consignes, chaque verbe au moins une fois, réponse conjuguée', () => {
     const items = buildVerbItems(list, 'futur-indicatif', [], seeded(1));
-    expect(items).toHaveLength(list.verbs.length);
-    const infinitives = items.map((i) => i.prompt.split(' · ')[1]).sort();
-    expect(infinitives).toEqual([...list.verbs].sort());
-    const falloir = items.find((i) => i.prompt.endsWith('falloir'));
-    expect(falloir).toEqual({ prompt: 'il · falloir', target: 'faudra' });
-    for (const item of items) expect(item.target.length).toBeGreaterThan(0);
+    expect(items).toHaveLength(VERB_ROUND_LENGTH);
+    expect(new Set(items.map((i) => i.verb))).toEqual(new Set(list.verbs));
+    const falloir = items.filter((i) => i.verb === 'falloir');
+    expect(falloir).toHaveLength(1);
+    expect(falloir[0]).toMatchObject({ prompt: 'il · falloir', target: 'faudra' });
+  });
+
+  it('jamais deux fois de suite le même verbe, pas deux fois la même consigne', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const items = buildVerbItems(list, 'futur-indicatif', [], seeded(seed));
+      for (let i = 1; i < items.length; i++) expect(items[i]?.verb).not.toBe(items[i - 1]?.verb);
+      const keys = items.map((i) => `${i.verb}|${i.target}`);
+      expect(new Set(keys).size).toBe(keys.length);
+    }
   });
 
   it('les personnes varient', () => {
-    const items = buildVerbItems({ ...list, verbs: ['aimer', 'finir', 'prendre', 'être', 'avoir', 'aller'] }, 'futur-indicatif', [], seeded(2));
+    const items = buildVerbItems(list, 'futur-indicatif', [], seeded(2));
     const pronouns = new Set(items.map((i) => i.prompt.split(' · ')[0]?.replace(/^(elle|on)$/, 'il').replace(/^elles$/, 'ils')));
-    expect(pronouns.size).toBe(6);
+    expect(pronouns.size).toBeGreaterThanOrEqual(4);
+  });
+
+  it('liste courte : au plus le nombre de couples verbe × personne', () => {
+    expect(buildVerbItems({ ...list, verbs: ['falloir'] }, 'futur-indicatif', [], seeded(4))).toHaveLength(1);
   });
 
   it('retire un verbe bloqué', () => {
     const items = buildVerbItems(list, 'futur-indicatif', [{ word: 'aimer', reason: 'parent', addedAt: NOW }], seeded(3));
-    expect(items.some((i) => i.prompt.endsWith('aimer'))).toBe(false);
+    expect(items.some((i) => i.verb === 'aimer')).toBe(false);
+  });
+
+  it('délai de réponse : aucun en facile, plus court en difficile', () => {
+    expect(answerDelayMs('facile', 7)).toBeNull();
+    const moyen = answerDelayMs('moyen', 7) ?? 0;
+    const difficile = answerDelayMs('difficile', 7) ?? 0;
+    expect(moyen).toBeGreaterThan(difficile);
+    expect(difficile).toBeGreaterThan(0);
   });
 });
 

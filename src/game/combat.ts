@@ -62,6 +62,44 @@ export function nextWord(state: CombatState, target: string): CombatState {
   return { ...state, target, index: 0, wordErrors: 0 };
 }
 
+/** Une faute : l'adversaire riposte, la série de bonnes touches est coupée. */
+function riposte(state: CombatState): CombatStep {
+  const damage = Math.ceil(state.maxHp * RIPOSTE_DAMAGE_RATIO);
+  const hp = applyRiposte(state.hp, damage, state.difficulty, state.maxHp);
+  const events: CombatEvent[] = [{ type: 'riposte', damage }];
+  if (hp <= 0) events.push({ type: 'defeat' });
+  return {
+    state: { ...state, hp, wordErrors: state.wordErrors + 1, streak: 0, lastCorrectAt: null },
+    events,
+  };
+}
+
+/**
+ * Délai de réponse dépassé (D-039) : compte comme une faute sur le mot en cours.
+ * Sans effet si le combat est fini ou le mot déjà terminé.
+ */
+export function timeoutRiposte(state: CombatState): CombatStep {
+  if (state.hp <= 0 || state.index >= state.target.length) return { state, events: [] };
+  return riposte(state);
+}
+
+/**
+ * Bascule sur une autre orthographe acceptée du mot en cours (D-039), en gardant la saisie.
+ * Renvoie l'état inchangé si `target` ne commence pas par ce qui a déjà été tapé.
+ */
+export function retarget(state: CombatState, target: string): CombatState {
+  if (target.slice(0, state.index) !== state.target.slice(0, state.index)) return state;
+  return { ...state, target };
+}
+
+/**
+ * Parmi les orthographes acceptées, celle qui continue la saisie avec `key`, ou null.
+ */
+export function alternativeFor(state: CombatState, alternatives: readonly string[], key: string): string | null {
+  const typed = state.target.slice(0, state.index);
+  return alternatives.find((alt) => alt !== state.target && alt.startsWith(typed) && alt.charAt(state.index) === key) ?? null;
+}
+
 /** Traite une touche saisie à l'instant `timeMs`. Renvoie le nouvel état et les événements. */
 export function keystroke(state: CombatState, key: string, timeMs: number): CombatStep {
   const expected = state.target.charAt(state.index);
@@ -75,16 +113,7 @@ export function keystroke(state: CombatState, key: string, timeMs: number): Comb
     return { state, events: [] };
   }
 
-  if (key !== expected) {
-    const damage = Math.ceil(state.maxHp * RIPOSTE_DAMAGE_RATIO);
-    const hp = applyRiposte(state.hp, damage, state.difficulty, state.maxHp);
-    const events: CombatEvent[] = [{ type: 'riposte', damage }];
-    if (hp <= 0) events.push({ type: 'defeat' });
-    return {
-      state: { ...state, hp, wordErrors: state.wordErrors + 1, streak: 0, lastCorrectAt: null },
-      events,
-    };
-  }
+  if (key !== expected) return riposte(state);
 
   const quick =
     state.lastCorrectAt !== null && timeMs - state.lastCorrectAt <= COMBO_MAX_GAP_MS;

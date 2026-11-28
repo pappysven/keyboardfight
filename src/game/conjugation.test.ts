@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conjugate, parseVerb, parseVerbsInput, personsFor, type ParsedVerb, type Person } from './conjugation';
+import { conjugate, conjugateAll, parseVerb, parseVerbsInput, personsFor, type ParsedVerb, type Person } from './conjugation';
 
 // Tests de grammaire : verbes du français courant, pas une liste de l'enfant (AGENTS.md).
 function v(text: string): ParsedVerb {
@@ -73,5 +73,24 @@ describe('saisie des verbes', () => {
     const { verbs, rejected } = parseVerbsInput('chat\nsurseoir\naimer2\nfinir');
     expect(verbs).toEqual(['finir']);
     expect(rejected).toEqual(['chat', 'surseoir', 'aimer2']);
+  });
+});
+
+describe('orthographes admises', () => {
+  const alts = (text: string, p: Person = 0): string[] => conjugateAll(v(text), 'futur-indicatif', p);
+
+  it('traditionnelle en premier, variantes acceptées', () => {
+    expect(alts('céder')).toEqual(['céderai', 'cèderai']);
+    expect(alts('préférer')).toEqual(['préférerai', 'préfèrerai']);
+    expect(alts('payer')).toEqual(['payerai', 'paierai']);
+    expect(alts('asseoir')).toEqual(['assiérai', 'assoirai']);
+    expect(alts('épeler')).toEqual(['épellerai', 'épèlerai']);
+    expect(alts('se rappeler', 1)).toEqual(['te rappelleras']);
+  });
+
+  it('pas de variante quand il n’y en a pas', () => {
+    for (const verb of ['appeler', 'jeter', 'acheter', 'aimer', 'finir', 'être', 'créer', 'protéger']) {
+      expect(alts(verb).length).toBe(verb === 'protéger' ? 2 : 1);
+    }
   });
 });

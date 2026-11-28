@@ -288,3 +288,15 @@ Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée qui
   - Un verbe dont l'infinitif est dans les mots bloqués est retiré de la partie.
   - Les tables du moteur et les tests utilisent des verbes du français courant : c'est de la grammaire, pas une liste de l'enfant (AGENTS.md, règle 2).
 - **Questions ouvertes** : toutes les personnes pour chaque verbe (partie plus longue) ? Taper aussi le pronom sujet (« j'aimerai ») ? Prochains temps à ajouter.
+
+## D-039 — Conjugaison : orthographes admises, parties mélangées, rappel de la règle, délai progressif
+- **Date** : 2026-11-28
+- **Contexte** : réponses du parent aux questions ouvertes de D-038.
+- **Décision** :
+  - **Orthographes admises** : en plus de la traditionnelle, le combat accepte cèderai (é → è, réforme de 1990), paierai (-ayer), assoirai (asseoir), et è pour les -eler/-eter qui doublent (épèlerai), sauf appeler, jeter et leurs composés. La forme traditionnelle reste celle qui est affichée. Le moteur bascule sur la variante dès que la frappe s'en écarte (`alternativeFor`, `retarget`).
+  - **Parties mélangées** : 12 consignes (`VERB_ROUND_LENGTH`) tirées parmi tous les couples verbe × personne ; chaque verbe au moins une fois ; un verbe peut revenir avec une autre personne ; jamais deux fois de suite le même verbe quand c'est possible ; jamais deux fois la même consigne.
+  - **Pronom** : l'enfant tape seulement le verbe (inchangé).
+  - **Rappel de la règle** avant de jouer : carte « Rappel : Futur de l'indicatif » (terminaisons, verbes en -re, irréguliers courants, « tu tapes seulement le verbe »), bouton « C'est parti ! ». Les touches frappées avant sont ignorées.
+  - **Délai de réponse progressif** (exception au principe « pas de chrono punitif », demandée par le parent) : aucun en facile ; moyen : 5 s + 1,2 s par lettre ; difficile : 3 s + 0,7 s par lettre (`answerDelayMs`). Barre qui rétrécit, sans chiffres. Délai dépassé : une seule riposte par consigne (comptée comme une faute), et la réponse s'affiche.
+  - Garde-fou : avec une liste, l'adversaire ne tombe qu'à la dernière lettre de la dernière consigne, même si une orthographe admise n'a pas la même longueur que la traditionnelle.
+- **Statut** : durées et longueur de partie **provisoires**, à calibrer avec l'enfant. Le délai ne concerne que la conjugaison : à étendre aux autres activités si le parent le souhaite.

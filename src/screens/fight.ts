@@ -1,6 +1,15 @@
 import { h } from '../app/dom';
 import type { Screen } from '../app/router';
-import { startCombat, nextWord, keystroke, type CombatEvent, type CombatState } from '../game/combat';
+import {
+  alternativeFor,
+  keystroke,
+  nextWord,
+  retarget,
+  startCombat,
+  timeoutRiposte,
+  type CombatEvent,
+  type CombatState,
+} from '../game/combat';
 import { accumulate, emptySession, setLastSession, toSessionRecord, type SessionStats } from '../game/session';
 import { recordSession, TECHNIQUE_LABELS } from '../game/progression';
 import { playableWords, playMode, HIDE_DELAY_MS, visibleWord } from '../game/revision';
@@ -9,8 +18,8 @@ import { getLastFirstWord, setLastFirstWord } from '../game/word-order';
 import { planFight, usesLists } from '../game/exercise';
 import { forTyping } from '../game/typing';
 import { loadVerbLists } from '../storage/verb-repo';
-import { activeVerbList, buildVerbItems, verbPlayMode, verbPlayTense, visibleAnswer } from '../game/verbs';
-import { TENSE_LABELS } from '../game/conjugation';
+import { activeVerbList, answerDelayMs, buildVerbItems, verbPlayMode, verbPlayTense, visibleAnswer } from '../game/verbs';
+import { TENSE_LABELS, TENSE_RULES } from '../game/conjugation';
 import { createTypingCapture } from '../app/typing-capture';
 import { activeList } from '../game/selection';
 import type { DisplayMode, TechniqueId } from '../data/types';
@@ -71,6 +80,8 @@ export const fightScreen: Screen = {
     const hasList = targets.length > 0;
     // Forme canonique pour la frappe : accents recomposés, apostrophe droite (D-037).
     const words = hasList ? targets.map(forTyping) : [DEMO_WORD];
+    /** Orthographes acceptées pour chaque consigne de conjugaison (D-039). */
+    const alternatives = verbs ? verbItems.map((i) => i.alternatives.map(forTyping)) : null;
     if (hasList) setLastFirstWord(words[0] ?? null);
     let wordIndex = 0;
     let wordShownAt = performance.now();
@@ -84,6 +95,9 @@ export const fightScreen: Screen = {
     let stats: SessionStats = emptySession();
     let pauseTimer: number | undefined;
     let hideTimer: number | undefined;
+    let answerTimer: number | undefined;
+    /** Faux tant que la carte de rappel de la règle est affichée (conjugaison). */
+    let started = !verbs;
     let playerPoseTimer: number | undefined;
     let opponentPoseTimer: number | undefined;
 
@@ -98,6 +112,29 @@ export const fightScreen: Screen = {
     const word = h('p', { className: 'word', 'aria-live': 'off' });
     /** Consigne de conjugaison : « tu · finir ». */
     const prompt = h('p', { className: 'prompt', hidden: !verbs });
+    /** Délai de réponse (D-039) : une barre qui rétrécit, sans chiffres. Cachée en facile. */
+    const timerBar = h('span', { className: 'answer-timer__bar' });
+    const timerTrack = h('div', { className: 'answer-timer', hidden: true, 'aria-hidden': 'true' }, timerBar);
+    /** Rappel de la règle avant de jouer (D-039). */
+    const ruleCard = verbs
+      ? h(
+          'section',
+          { className: 'rule-card', 'aria-labelledby': 'h-rule' },
+          h('h2', { className: 'section-title', id: 'h-rule' }, `Rappel : ${TENSE_RULES[tense].title}`),
+          ...TENSE_RULES[tense].lines.map((line) => h('p', {}, line)),
+          h(
+            'button',
+            {
+              className: 'btn btn--primary',
+              onClick: () => {
+                ruleCard?.remove();
+                begin();
+              },
+            },
+            'C’est parti !',
+          ),
+        )
+      : null;
     const feedback = h('p', { className: 'feedback', role: 'status' }, ' ');
     // Champ invisible qui reçoit la frappe : gère les touches mortes (^ puis e = ê), D-037.
     const capture = createTypingCapture((c) => onChar(c));
@@ -140,9 +177,11 @@ export const fightScreen: Screen = {
               ? `RÉVISION · ${chosen.name}`
               : `COMBAT · ${TECHNIQUE_LABELS[usesLists(technique) ? TRAINING_TECHNIQUE : technique]}`,
         ),
+        ruleCard,
         arena.el,
         prompt,
         word,
+        timerTrack,
         capture.el,
         replay,
         feedback,
@@ -181,10 +220,37 @@ export const fightScreen: Screen = {
       state = nextWord(state, words[wordIndex] ?? DEMO_WORD);
       wordShownAt = performance.now();
       window.clearTimeout(hideTimer);
+      startAnswerTimer();
       if (mode === 'cache-3s' || (verbs && verbMode === 'modele-3s')) {
         hideTimer = window.setTimeout(render, HIDE_DELAY_MS);
       }
       if (mode === 'dictee') speak(state.target);
+    }
+
+    /** Lance la barre du délai de réponse pour la consigne en cours (conjugaison, moyen et difficile). */
+    function startAnswerTimer(): void {
+      window.clearTimeout(answerTimer);
+      const delay = verbs ? answerDelayMs(settings.difficulty, state.target.length) : null;
+      timerTrack.hidden = delay === null;
+      if (delay === null) return;
+      timerBar.style.transition = 'none';
+      timerBar.style.width = '100%';
+      void timerBar.offsetWidth; // applique la largeur pleine avant l'animation
+      timerBar.style.transition = `width ${delay}ms linear`;
+      timerBar.style.width = '0%';
+      answerTimer = window.setTimeout(onAnswerTimeout, delay);
+    }
+
+    /** Délai dépassé : une riposte, et la réponse s'affiche pour être recopiée. Une fois par consigne. */
+    function onAnswerTimeout(): void {
+      if (ended) return;
+      const step = timeoutRiposte(state);
+      state = step.state;
+      stats = accumulate(stats, step.events);
+      announce(step.events);
+      if (step.events.length > 0) feedback.textContent = 'Temps écoulé : recopie la réponse.';
+      render();
+      if (step.events.some((e) => e.type === 'defeat')) endFight('child-defeat', 1200);
     }
 
     /** Joue une pose courte puis revient au repos. Ne fait rien tant que le sprite n'est pas chargé. */
@@ -279,6 +345,7 @@ export const fightScreen: Screen = {
       window.setTimeout(() => {
         window.clearTimeout(pauseTimer);
         window.clearTimeout(hideTimer);
+        window.clearTimeout(answerTimer);
         window.clearTimeout(playerPoseTimer);
         window.clearTimeout(opponentPoseTimer);
         capture.destroy();
@@ -300,7 +367,13 @@ export const fightScreen: Screen = {
 
     /** Un caractère réellement saisi (accents composés compris), lu par le champ de frappe (D-037). */
     function onChar(char: string): void {
-      if (ended) return;
+      if (ended || !started) return;
+      // Orthographe admise différente de la traditionnelle (cèderai, paierai…) : on la suit (D-039).
+      const options = alternatives?.[wordIndex];
+      if (options && char !== state.target.charAt(state.index)) {
+        const alt = alternativeFor(state, options, char);
+        if (alt !== null) state = retarget(state, alt);
+      }
       const step = keystroke(state, char, performance.now());
       state = step.state;
       stats = accumulate(stats, step.events);
@@ -312,6 +385,12 @@ export const fightScreen: Screen = {
       }
       if (step.events.some((e) => e.type === 'hit')) {
         enemyHp = enemyAfterHit(enemyHp);
+        if (hasList) {
+          // L'adversaire tombe sur la dernière lettre du dernier mot, et pas avant (D-033),
+          // même si une orthographe admise est plus longue ou plus courte que la traditionnelle.
+          const lastWordDone = wordIndex === words.length - 1 && step.events.some((e) => e.type === 'word-done');
+          enemyHp = lastWordDone ? 0 : Math.max(1, enemyHp);
+        }
         if (enemyHp === 0) {
           feedback.textContent = `${withArticle(enemyName)} est vaincu !`;
           render();
@@ -327,20 +406,31 @@ export const fightScreen: Screen = {
         }
       }
       if (step.events.some((e) => e.type === 'word-done')) {
+        window.clearTimeout(answerTimer);
         startNextWord();
       }
       render();
     }
 
+    /** Début de la partie : tout de suite, ou après la carte de rappel de la règle (conjugaison). */
+    function begin(): void {
+      started = true;
+      wordShownAt = performance.now();
+      render();
+      capture.focus();
+      if (mode === 'cache-3s' || (verbs && verbMode === 'modele-3s')) {
+        hideTimer = window.setTimeout(render, HIDE_DELAY_MS);
+      }
+      if (mode === 'dictee') speak(state.target);
+      if (settings.proposePause) {
+        pauseTimer = window.setTimeout(showPause, settings.sessionMinutes * 60_000);
+      }
+      startAnswerTimer();
+    }
+
     render();
-    capture.focus();
-    if (mode === 'cache-3s' || (verbs && verbMode === 'modele-3s')) {
-      hideTimer = window.setTimeout(render, HIDE_DELAY_MS);
-    }
-    if (mode === 'dictee') speak(state.target);
-    if (settings.proposePause) {
-      pauseTimer = window.setTimeout(showPause, settings.sessionMinutes * 60_000);
-    }
+    if (started) begin();
+    else ruleCard?.querySelector('button')?.focus();
 
     const base = import.meta.env.BASE_URL;
     const heroUrl = new URL(`${base}sprites/perso/manifest.json`, window.location.href);
@@ -366,6 +456,7 @@ export const fightScreen: Screen = {
       cancelled = true;
       window.clearTimeout(pauseTimer);
       window.clearTimeout(hideTimer);
+      window.clearTimeout(answerTimer);
       window.clearTimeout(playerPoseTimer);
       window.clearTimeout(opponentPoseTimer);
       capture.destroy();
