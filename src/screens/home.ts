@@ -7,6 +7,7 @@ import { loadRevisionLists } from '../storage/revision-repo';
 import { loadSettings, saveSettings } from '../storage/settings-repo';
 import { loadProgression } from '../storage/progression-repo';
 import { TECHNIQUE_IDS, TECHNIQUE_LABELS } from '../game/progression';
+import { keysLabel, usesLists } from '../game/exercise';
 
 export const homeScreen: Screen = {
   mount(root, navigate) {
@@ -15,6 +16,13 @@ export const homeScreen: Screen = {
     const settings = loadSettings(store);
     const progression = loadProgression(store, new Date().toISOString());
     const unlockedSteps = TECHNIQUE_IDS.filter((id) => progression.techniques[id].unlockedAt !== null);
+
+    /** Ce que l'étape choisie fait travailler, en une ligne. */
+    function stepHint(): string {
+      const id = unlockedSteps.includes(settings.trainingTechnique) ? settings.trainingTechnique : 'repos';
+      if (usesLists(id)) return 'Les mots de la liste choisie, chacun une fois.';
+      return `Touches travaillées : ${keysLabel(id)}`;
+    }
 
     function render(): void {
       const current = activeList(lists, settings.defaultListId);
@@ -47,6 +55,7 @@ export const homeScreen: Screen = {
                 ),
               ),
             ),
+            h('p', { className: 'step-keys' }, stepHint()),
           ),
           lists.length > 0
             ? h(

@@ -5,7 +5,8 @@ import { accumulate, emptySession, setLastSession, toSessionRecord, type Session
 import { recordSession, TECHNIQUE_LABELS } from '../game/progression';
 import { playableWords, HIDE_DELAY_MS, visibleWord } from '../game/revision';
 import { type CombatOutcome, enemyAfterHit, enemyMaxHp } from '../game/boss';
-import { getLastFirstWord, setLastFirstWord, shuffleWords } from '../game/word-order';
+import { getLastFirstWord, setLastFirstWord } from '../game/word-order';
+import { buildExercise, usesLists } from '../game/exercise';
 import { activeList } from '../game/selection';
 import type { DisplayMode } from '../data/types';
 import { createAppStore } from '../storage/store';
@@ -23,7 +24,7 @@ import { drawFight, withArticle } from '../game/roster';
 const MAX_HP = 100;
 /** Mot de démonstration fictif, utilisé seulement sans liste de révision (AGENTS.md). */
 const DEMO_WORD = 'abcd';
-/** Étape travaillée tant que le choix d'étape n'existe pas. */
+/** Étape de repli quand l'étape choisie n'est pas ouverte. */
 const TRAINING_TECHNIQUE = 'repos' as const;
 
 export const fightScreen: Screen = {
@@ -35,16 +36,26 @@ export const fightScreen: Screen = {
     const store = createAppStore();
     const settings = loadSettings(store);
 
-    // Mots : liste choisie à l'accueil (mots bloqués retirés), sinon le mot de démonstration.
+    // Étape travaillée : celle choisie à l'accueil si elle est ouverte, sinon la rangée de repos.
+    const startProgression = loadProgression(store, new Date().toISOString());
+    const technique =
+      startProgression.techniques[settings.trainingTechnique].unlockedAt !== null
+        ? settings.trainingTechnique
+        : TRAINING_TECHNIQUE;
+    const listBased = usesLists(technique);
+
+    // Liste choisie à l'accueil, mots bloqués retirés.
     const chosen = activeList(loadRevisionLists(store), settings.defaultListId);
-    const mode: DisplayMode = chosen?.displayMode ?? 'affiche';
+    // Les modes caché et dictée ne concernent que les étapes « mots » et « phrases » (D-034).
+    const mode: DisplayMode = listBased ? (chosen?.displayMode ?? 'affiche') : 'affiche';
     const pool = chosen
       ? playableWords(chosen.words, loadBlockedWords(store))
       : [];
-    // Chaque mot une fois, dans un ordre tiré au sort ; jamais le même premier mot
-    // que le combat précédent (D-033).
-    const hasList = pool.length > 0;
-    const words = hasList ? shuffleWords(pool, Math.random, getLastFirstWord()) : [DEMO_WORD];
+    // Contenu selon l'étape (D-034) ; chaque élément une fois, ordre tiré au sort,
+    // jamais le même premier élément que le combat précédent (D-033).
+    const exercise = buildExercise(technique, pool, Math.random, getLastFirstWord());
+    const hasList = exercise.length > 0;
+    const words = hasList ? exercise : [DEMO_WORD];
     if (hasList) setLastFirstWord(words[0] ?? null);
     let wordIndex = 0;
     let wordShownAt = performance.now();
@@ -101,7 +112,7 @@ export const fightScreen: Screen = {
         h(
           'p',
           { className: 'hud' },
-          `COMBAT · ${TECHNIQUE_LABELS[settings.trainingTechnique]}${chosen ? ` · ${chosen.name}` : ''}`,
+          `COMBAT · ${TECHNIQUE_LABELS[technique]}${listBased && chosen ? ` · ${chosen.name}` : ''}`,
         ),
         arena.el,
         word,
@@ -242,11 +253,7 @@ export const fightScreen: Screen = {
         stopSpeaking();
         const now = new Date().toISOString();
         const current = loadProgression(store, now);
-        // L'étape choisie reçoit la session si elle est ouverte ; sinon la rangée de repos.
-        const technique =
-          current.techniques[settings.trainingTechnique].unlockedAt !== null
-            ? settings.trainingTechnique
-            : TRAINING_TECHNIQUE;
+        // La session va à l'étape travaillée, fixée au début du combat.
         const { progression, unlocked } = recordSession(
           current,
           technique,
