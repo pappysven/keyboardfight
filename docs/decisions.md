@@ -272,3 +272,19 @@ Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée qui
   - Le focus revient au champ de frappe après un clic dans l'arène ou sur « Réécouter ».
 - **Conséquences** : les accents à touche morte (ê, î, ô, û, ë, ï, ü…) sont jouables. Règle du moteur inchangée.
 - **À vérifier** : sur Safari macOS avec l'enfant (la vérification automatique simule la composition dans Chrome).
+
+## D-038 — Conjugaison : listes de verbes et futur de l'indicatif
+- **Date** : 2026-11-28
+- **Contexte** : demande du parent : réviser la conjugaison sur le même principe de combat, avec des listes de verbes gérées dans l'espace parent comme les listes de mots, et un choix du temps. Pour l'instant : futur de l'indicatif.
+- **Décision** :
+  - **Moteur** (`src/game/conjugation.ts`), calculé sur l'appareil, sans service extérieur : 1er, 2e et 3e groupes ; radicaux irréguliers (être, avoir, aller, faire, pouvoir, vouloir, savoir, devoir, -cevoir, voir sauf prévoir/pourvoir, -venir, -tenir, falloir, -valoir, pleuvoir, -mouvoir, -asseoir, -courir, mourir, -envoyer, -cueillir, -quérir) ; 1er groupe : è devant e muet (lèverai, achèterai), doublement pour -eler/-eter (appellerai, jetterai) sauf exceptions, -oyer/-uyer en -ie (nettoierai) ; pronominaux avec élision (m'amuserai) ; impersonnels (falloir, pleuvoir : seulement « il »).
+  - **Choix d'orthographe** : orthographe traditionnelle (céderai, payerai, assiérai). Les variantes admises (cèderai, paierai, assoirai) ne sont pas acceptées pour l'instant.
+  - **Verbes non pris en charge** (-oir non listés, mots qui ne sont pas des verbes) : refusés à la saisie, avec la liste des refus. Un aperçu (« je ») est affiché sous chaque liste pour vérifier.
+  - **Listes de verbes** (`kf.verb-lists`) : nom, temps (au moins un), modes (au moins un), verbes ; créer, modifier, supprimer, comme les listes de mots.
+  - **Modes** : réponse affichée ; réponse affichée 3 s ; réponse à trouver. En « à trouver » (et après le délai en « 3 s »), la réponse est **révélée après une faute** pour que l'enfant recopie la bonne forme au lieu de rester bloqué ; le PERFECT reste réservé aux réponses sans faute.
+  - **Combat** : consigne « pronom · infinitif » (« tu · finir »), l'enfant tape la forme conjuguée sans le pronom sujet, avec le pronom réfléchi pour un pronominal (« te laveras »). Chaque verbe une fois, ordre et personne tirés au sort (personnes en rotation). Vie de l'adversaire = longueur totale des réponses (D-033).
+  - **Accueil** : troisième activité « Conjuguer des verbes » (liste, temps et mode si plusieurs, mémorisés dans `kf.settings`).
+  - Une partie de conjugaison n'est **pas comptée** dans l'arbre de techniques.
+  - Un verbe dont l'infinitif est dans les mots bloqués est retiré de la partie.
+  - Les tables du moteur et les tests utilisent des verbes du français courant : c'est de la grammaire, pas une liste de l'enfant (AGENTS.md, règle 2).
+- **Questions ouvertes** : toutes les personnes pour chaque verbe (partie plus longue) ? Taper aussi le pronom sujet (« j'aimerai ») ? Prochains temps à ajouter.

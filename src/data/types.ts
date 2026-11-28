@@ -8,7 +8,14 @@ export type Difficulty = 'facile' | 'moyen' | 'difficile';
 /** Modes d'affichage d'une liste de révision. */
 export type DisplayMode = 'affiche' | 'cache-3s' | 'dictee';
 /** Activité choisie à l'accueil : entraînement du clavier par étape, ou révision d'une liste (D-036). */
-export type Activity = 'clavier' | 'revision';
+export type Activity = 'clavier' | 'revision' | 'verbes';
+/** Temps de conjugaison pris en charge (D-038). D'autres temps s'ajouteront ici. */
+export type Tense = 'futur-indicatif';
+/**
+ * Affichage de la réponse d'un verbe (D-038) : modèle visible, modèle visible 3 s,
+ * ou réponse à trouver (révélée après une faute).
+ */
+export type VerbMode = 'modele' | 'modele-3s' | 'a-trouver';
 
 /** Identifiants des étapes de l'arbre de techniques (docs/progression.md). */
 export type TechniqueId =
@@ -49,6 +56,25 @@ export interface Settings {
   preferredMode: DisplayMode | null;
   /** Activité choisie à l'accueil. Absente = 'clavier'. */
   activity: Activity;
+  /** Liste de verbes jouée par défaut. Absente = null. */
+  defaultVerbListId: string | null;
+  /** Mode préféré pour les verbes, s'il fait partie des modes de la liste. Absent = null. */
+  preferredVerbMode: VerbMode | null;
+  /** Temps préféré, s'il fait partie des temps de la liste. Absent = null. */
+  preferredTense: Tense | null;
+}
+
+/** Liste de verbes à conjuguer (D-038), saisie par le parent, stockée en local. */
+export interface VerbList {
+  id: string;
+  name: string;
+  /** Temps travaillés (au moins un). */
+  tenses: Tense[];
+  /** Modes jouables (au moins un). */
+  modes: VerbMode[];
+  /** Verbes normalisés : « finir », « se laver », « s'amuser ». */
+  verbs: string[];
+  createdAt: string;
 }
 
 export interface SessionRecord {

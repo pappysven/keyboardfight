@@ -8,6 +8,9 @@ import { type CombatOutcome, enemyAfterHit, enemyMaxHp } from '../game/boss';
 import { getLastFirstWord, setLastFirstWord } from '../game/word-order';
 import { planFight, usesLists } from '../game/exercise';
 import { forTyping } from '../game/typing';
+import { loadVerbLists } from '../storage/verb-repo';
+import { activeVerbList, buildVerbItems, verbPlayMode, verbPlayTense, visibleAnswer } from '../game/verbs';
+import { TENSE_LABELS } from '../game/conjugation';
 import { createTypingCapture } from '../app/typing-capture';
 import { activeList } from '../game/selection';
 import type { DisplayMode, TechniqueId } from '../data/types';
@@ -53,12 +56,21 @@ export const fightScreen: Screen = {
     // ou exercice de l'étape de touches (D-034). Chaque élément une fois, ordre tiré
     // au sort, jamais le même premier élément que le combat précédent (D-033).
     const plan = planFight(settings.activity, technique, pool, Math.random, getLastFirstWord());
-    const revision = plan.revision;
-    // Les modes caché et dictée ne concernent que la révision d'une liste.
+    // Conjugaison (D-038) : consigne « pronom · infinitif », réponse conjuguée à taper.
+    const verbList =
+      settings.activity === 'verbes' ? activeVerbList(loadVerbLists(store), settings.defaultVerbListId) : undefined;
+    const tense = verbPlayTense(verbList, settings.preferredTense);
+    const verbMode = verbPlayMode(verbList, settings.preferredVerbMode);
+    const verbItems = verbList ? buildVerbItems(verbList, tense, loadBlockedWords(store), Math.random) : [];
+    const verbs = verbItems.length > 0;
+    const revision = plan.revision && !verbs;
+    // Les modes caché et dictée ne concernent que la révision d'une liste de mots.
     const mode: DisplayMode = revision ? playMode(chosen, settings.preferredMode) : 'affiche';
-    const hasList = plan.words.length > 0;
+    const targets = verbs ? verbItems.map((i) => i.target) : plan.words;
+    const prompts = verbs ? verbItems.map((i) => i.prompt) : null;
+    const hasList = targets.length > 0;
     // Forme canonique pour la frappe : accents recomposés, apostrophe droite (D-037).
-    const words = hasList ? plan.words.map(forTyping) : [DEMO_WORD];
+    const words = hasList ? targets.map(forTyping) : [DEMO_WORD];
     if (hasList) setLastFirstWord(words[0] ?? null);
     let wordIndex = 0;
     let wordShownAt = performance.now();
@@ -84,6 +96,8 @@ export const fightScreen: Screen = {
     // En dictée, la voix lit le mot : pas de bruitages par-dessus (D-031).
     const sfx = createSfx(settings.soundEnabled && mode !== 'dictee');
     const word = h('p', { className: 'word', 'aria-live': 'off' });
+    /** Consigne de conjugaison : « tu · finir ». */
+    const prompt = h('p', { className: 'prompt', hidden: !verbs });
     const feedback = h('p', { className: 'feedback', role: 'status' }, ' ');
     // Champ invisible qui reçoit la frappe : gère les touches mortes (^ puis e = ê), D-037.
     const capture = createTypingCapture((c) => onChar(c));
@@ -120,9 +134,14 @@ export const fightScreen: Screen = {
         h(
           'p',
           { className: 'hud' },
-          revision && chosen ? `RÉVISION · ${chosen.name}` : `COMBAT · ${TECHNIQUE_LABELS[usesLists(technique) ? TRAINING_TECHNIQUE : technique]}`,
+          verbs && verbList
+            ? `VERBES · ${verbList.name} · ${TENSE_LABELS[tense]}`
+            : revision && chosen
+              ? `RÉVISION · ${chosen.name}`
+              : `COMBAT · ${TECHNIQUE_LABELS[usesLists(technique) ? TRAINING_TECHNIQUE : technique]}`,
         ),
         arena.el,
+        prompt,
         word,
         capture.el,
         replay,
@@ -143,7 +162,11 @@ export const fightScreen: Screen = {
     function render(): void {
       const typed = state.target.slice(0, state.index);
       const rest = state.target.slice(state.index);
-      const shown = visibleWord(mode, rest, performance.now() - wordShownAt);
+      const elapsed = performance.now() - wordShownAt;
+      const shown = verbs
+        ? visibleAnswer(verbMode, rest, elapsed, state.wordErrors)
+        : visibleWord(mode, rest, elapsed);
+      if (prompts) prompt.textContent = prompts[wordIndex] ?? '';
       word.replaceChildren(
         h('span', { className: 'word__done' }, typed),
         h('span', { className: 'word__todo' }, shown ?? '_'.repeat(rest.length)),
@@ -158,7 +181,7 @@ export const fightScreen: Screen = {
       state = nextWord(state, words[wordIndex] ?? DEMO_WORD);
       wordShownAt = performance.now();
       window.clearTimeout(hideTimer);
-      if (mode === 'cache-3s') {
+      if (mode === 'cache-3s' || (verbs && verbMode === 'modele-3s')) {
         hideTimer = window.setTimeout(render, HIDE_DELAY_MS);
       }
       if (mode === 'dictee') speak(state.target);
@@ -262,9 +285,9 @@ export const fightScreen: Screen = {
         stopSpeaking();
         const now = new Date().toISOString();
         let unlocked: TechniqueId[] = [];
-        // Une révision mesure l'orthographe, pas les touches : elle ne compte pas pour l'arbre (D-036).
+        // Une révision ou une conjugaison mesure l'orthographe, pas les touches : elle ne compte pas pour l'arbre (D-036, D-038).
         // Sinon, la session va à l'étape de touches travaillée, fixée au début du combat.
-        if (!revision) {
+        if (!revision && !verbs) {
           const keyStep = usesLists(technique) ? TRAINING_TECHNIQUE : technique;
           const result = recordSession(loadProgression(store, now), keyStep, toSessionRecord(stats, now), now);
           saveProgression(store, result.progression);
@@ -311,7 +334,7 @@ export const fightScreen: Screen = {
 
     render();
     capture.focus();
-    if (mode === 'cache-3s') {
+    if (mode === 'cache-3s' || (verbs && verbMode === 'modele-3s')) {
       hideTimer = window.setTimeout(render, HIDE_DELAY_MS);
     }
     if (mode === 'dictee') speak(state.target);
