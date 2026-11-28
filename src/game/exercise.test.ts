@@ -7,6 +7,7 @@ import {
   generateGroup,
   keysLabel,
   LIST_WORD_SHARE,
+  planFight,
   TECHNIQUE_KEYS,
 } from './exercise';
 import { TECHNIQUE_IDS } from './progression';
@@ -92,5 +93,32 @@ describe('exercice d’un combat', () => {
   it('mots compatibles : refuse une lettre pas encore vue', () => {
     expect(compatibleWords(['qsd', 'qza'], 'repos')).toEqual(['qsd']);
     expect(compatibleWords(['qza'], 'haute')).toEqual(['qza']);
+  });
+});
+
+describe('activité choisie à l’accueil', () => {
+  const list = ['motA', 'motB', 'qsd'];
+
+  it('révision : la liste entière, chaque mot une fois, même étape repos', () => {
+    const plan = planFight('revision', 'repos', list, seeded(7));
+    expect(plan.revision).toBe(true);
+    expect([...plan.words].sort()).toEqual([...list].sort());
+  });
+
+  it('clavier : l’exercice de l’étape, jamais toute la liste', () => {
+    const plan = planFight('clavier', 'repos', list, seeded(8));
+    expect(plan.revision).toBe(false);
+    expect(plan.words).toHaveLength(EXERCISE_LENGTH);
+    expect(plan.words).not.toContain('motA');
+  });
+
+  it('clavier sur une étape de liste : repli sur la rangée de repos', () => {
+    const keys = availableKeys('repos');
+    const plan = planFight('clavier', 'mots', list, seeded(9));
+    expect(plan.words.every((w) => [...w].every((c) => keys.has(c)))).toBe(true);
+  });
+
+  it('révision sans mot jouable : repli sur le clavier', () => {
+    expect(planFight('revision', 'repos', [], seeded(10)).revision).toBe(false);
   });
 });

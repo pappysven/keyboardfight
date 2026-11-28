@@ -53,7 +53,8 @@ Les types sont dans `src/data/types.ts`. Ce fichier est la référence de code ;
     "defaultListId": null,
     "trainingTechnique": "repos",
     "soundEnabled": true,
-    "preferredMode": null
+    "preferredMode": null,
+    "activity": "clavier"
   }
 }
 ```
@@ -62,6 +63,7 @@ Les types sont dans `src/data/types.ts`. Ce fichier est la référence de code ;
 - `soundEnabled` : bruitages du combat, `true` par défaut ; une donnée sans ce champ se lit comme `true` (D-031).
 - `trainingTechnique` : étape travaillée (`TechniqueId`), `"repos"` par défaut (D-028).
 - `preferredMode` : mode d'affichage choisi à l'accueil pour la partie (`DisplayMode` ou `null`). Il ne s'applique que s'il fait partie des modes de la liste jouée ; sinon, le premier mode de la liste. Absent ou inconnu = `null` (D-035).
+- `activity` : activité choisie à l'accueil, `"clavier"` (entraînement par étape) ou `"revision"` (révision d'une liste). Absente ou inconnue = `"clavier"` (D-036).
 - `defaultListId` : identifiant de la liste jouée par défaut (`null` = la première). Champ ajouté sans changer la version : une donnée sans ce champ se lit comme `null` (D-026).
 - `sessionMinutes` : `5` | `10`.
 - `parentCode` : `null` tant que le code n'est pas défini. Sinon :
