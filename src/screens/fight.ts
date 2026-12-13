@@ -138,6 +138,21 @@ export const fightScreen: Screen = {
     const feedback = h('p', { className: 'feedback', role: 'status' }, ' ');
     // Champ invisible qui reçoit la frappe : gère les touches mortes (^ puis e = ê), D-037.
     const capture = createTypingCapture((c) => onChar(c));
+    /**
+     * Écran tactile (iPad) : Safari n'ouvre le clavier à l'écran que si le champ reçoit le
+     * focus pendant un toucher. Ce bouton, visible seulement sur écran tactile et quand le
+     * clavier à l'écran est fermé, sert de cible claire ; toucher l'arène marche aussi (D-041).
+     */
+    const tapToType = h(
+      'button',
+      {
+        className: 'btn tap-to-type',
+        type: 'button',
+        tabindex: '-1',
+        onClick: () => capture.focusFromTouch(),
+      },
+      '⌨ Touche ici pour écrire',
+    );
     const pauseSlot = h('div', { className: 'pause-slot' });
     /** Dictée seulement : relecture du mot. Hors tabulation pour ne pas interférer avec la frappe. */
     const replay = h(
@@ -167,7 +182,16 @@ export const fightScreen: Screen = {
     root.append(
       h(
         'main',
-        { className: 'screen screen--fight' },
+        {
+          className: 'screen screen--fight',
+          // Toucher l'écran de combat (hors bouton) ouvre le clavier de l'iPad (D-041).
+          onClick: (event: Event) => {
+            if (!started || ended) return;
+            const target = event.target;
+            if (target instanceof Element && target.closest('button, a, input, textarea, select')) return;
+            capture.focusFromTouch();
+          },
+        },
         h(
           'p',
           { className: 'hud' },
@@ -183,6 +207,7 @@ export const fightScreen: Screen = {
         word,
         timerTrack,
         capture.el,
+        tapToType,
         replay,
         feedback,
         pauseSlot,
@@ -196,6 +221,19 @@ export const fightScreen: Screen = {
         ),
       ),
     );
+
+    /**
+     * Clavier à l'écran ouvert ? Sur iPad, il réduit la zone visible (visualViewport) sans
+     * changer la fenêtre. Le bouton « Touche ici pour écrire » se cache alors (D-041).
+     */
+    const screenEl = root.querySelector('.screen--fight');
+    const viewport = window.visualViewport;
+    const onViewportResize = (): void => {
+      if (!viewport || !screenEl) return;
+      const open = document.activeElement === capture.el && window.innerHeight - viewport.height > 120;
+      screenEl.classList.toggle('keyboard-open', open);
+    };
+    viewport?.addEventListener('resize', onViewportResize);
 
     /** Mot restant à taper : masqué (underscores) quand le mode le cache. */
     function render(): void {
@@ -460,6 +498,7 @@ export const fightScreen: Screen = {
       window.clearTimeout(playerPoseTimer);
       window.clearTimeout(opponentPoseTimer);
       capture.destroy();
+      viewport?.removeEventListener('resize', onViewportResize);
       stopSpeaking();
       arena.destroy();
       sfx.close();

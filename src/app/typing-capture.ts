@@ -15,6 +15,12 @@ import { typedChars } from '../game/typing';
 export interface TypingCapture {
   el: HTMLInputElement;
   focus(): void;
+  /**
+   * Focus donné pendant un toucher (iPad) : Safari n'ouvre le clavier à l'écran que dans ce
+   * cas, et pas si le champ a déjà le focus (donné plus tôt sans toucher). On le retire
+   * d'abord pour que le nouveau focus ouvre bien le clavier (D-041).
+   */
+  focusFromTouch(): void;
   destroy(): void;
 }
 
@@ -84,6 +90,10 @@ export function createTypingCapture(onChar: (char: string) => void): TypingCaptu
   return {
     el,
     focus: () => el.focus({ preventScroll: true }),
+    focusFromTouch: () => {
+      if (document.activeElement === el) el.blur();
+      el.focus({ preventScroll: true });
+    },
     destroy: () => {
       active = false;
       el.removeEventListener('compositionstart', onCompositionStart);

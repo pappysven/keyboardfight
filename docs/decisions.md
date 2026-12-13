@@ -311,3 +311,14 @@ Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée qui
   - **Rappel de la règle** avant de jouer : carte « Rappel : Imparfait de l'indicatif » (règle de « nous » au présent, terminaisons, être, -cer/-ger).
   - L'aperçu de l'espace parent montre « je » à chaque temps de la liste (aimer → aimerai / aimais).
 - **À vérifier** : test court avec l'enfant (une liste au futur et à l'imparfait), ressenti à noter ici.
+
+## D-041 — iPad : toucher l'écran ouvre le clavier à l'écran
+- **Date** : 2026-12-13
+- **Contexte** : retour du parent : sur iPad (Safari), le clavier à l'écran n'apparaît pas pendant le combat. Le champ de frappe invisible (D-037) existe, mais Safari sur iPad n'ouvre le clavier que si le champ reçoit le focus pendant un toucher ; le focus donné au début du combat ou après un délai est ignoré.
+- **Décision** :
+  - Toucher l'écran de combat (hors bouton) donne le focus au champ de frappe, pendant le toucher : le clavier de l'iPad s'ouvre.
+  - Sur écran tactile seulement (`hover: none` et `pointer: coarse`), un bouton « ⌨ Touche ici pour écrire » s'affiche tant que le clavier à l'écran est fermé (détecté par la hauteur de `visualViewport`), et se cache pendant le rappel de la règle. Invisible sur le Mac.
+  - Si le champ avait déjà le focus sans clavier (focus donné hors toucher), on le retire puis on le redonne pendant le toucher : sinon Safari n'ouvre rien.
+  - Le champ de frappe est en 16 px : en dessous, Safari zoome la page au focus. Pas de zoom au double toucher sur l'écran de combat (`touch-action: manipulation`).
+  - Lecture de la frappe inchangée : le texte inséré est lu par l'événement `input` (D-037), ce qui marche aussi avec le clavier à l'écran (dont `keydown` porte souvent « Unidentified »). Correction et majuscule automatiques restent coupées.
+- **À vérifier** : test court sur l'iPad (clavier qui s'ouvre, mot visible au-dessus du clavier, accents par appui long), ressenti à noter ici.
