@@ -49,5 +49,6 @@ describe('article devant le nom de l’adversaire', () => {
   it('élide devant une voyelle, pas devant une consonne', () => {
     expect(withArticle('Ogre de jade')).toBe('L’Ogre de jade');
     expect(withArticle('Gardien de nuit')).toBe('Le Gardien de nuit');
+    expect(withArticle('Automate cuivré')).toBe('L’Automate cuivré');
   });
 });

@@ -4,7 +4,17 @@
  */
 
 /** Dossiers de public/sprites/ contenant un manifest.json d'adversaire. */
-export const ENEMY_IDS: readonly string[] = ['ennemi', 'ennemi-bronze', 'ennemi-givre', 'ennemi-jade'];
+export const ENEMY_IDS: readonly string[] = [
+  'ennemi',
+  'ennemi-bronze',
+  'ennemi-givre',
+  'ennemi-jade',
+  // Combattants d'énergie (D-043), dessinés par scripts/draw-fighters.py.
+  'ennemi-orage',
+  'ennemi-automate',
+  'ennemi-lezard',
+  'ennemi-lave',
+];
 
 /** Fichiers de public/decor/ (sans l'extension .png). */
 export const DECOR_IDS: readonly string[] = ['arene', 'arene-aube', 'arene-brume', 'plage'];

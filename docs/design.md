@@ -89,7 +89,7 @@ Implémenté dans `src/screens/fight.ts` (fonction `animate`).
 | `punch` | Bonne touche : le personnage frappe. Après une faute : l'adversaire riposte. | 250 ms (personnage) / 300 ms (adversaire) |
 | `kick` | Combo : bonnes touches rapides d'affilée, le personnage donne un coup de pied. | 600 ms |
 | `win` | Mot tapé sans faute (PERFECT) : le personnage pose en vainqueur. | 700 ms |
-| `special` | Réservée : gardée dans le manifeste, sans déclencheur pour l'instant. | — |
+| `special` | Adversaire seulement : entrée en scène, avant la première frappe (charge d'énergie). | 900 ms |
 | `hit` | Riposte : le personnage est touché. | 300 ms |
 | `ko` | Défaite : le personnage reste au KO. | jusqu'à la fin |
 
@@ -122,7 +122,8 @@ Code : `src/screens/fight-fx.ts` (structure et effets), `src/style.css` (section
 
 - Catalogue : `src/game/roster.ts` (`ENEMY_IDS`, `DECOR_IDS`). Chaque combat tire un adversaire et un décor, différents du combat précédent.
 - Adversaires : `public/sprites/<id>/` (manifeste + planche, même format que le héros). Décors : `public/decor/<id>.png`.
-- Aujourd'hui : Gardien de nuit et Ogre de jade (originaux), Gardien de bronze et Gardien de givre (variantes recolorées) ; arène de nuit (originale), lueur chaude et brume (variantes), plage au coucher du soleil (originale).
+- Aujourd'hui (8 adversaires) : Gardien de nuit et Ogre de jade (originaux), Gardien de bronze et Gardien de givre (variantes recolorées) ; arène de nuit (originale), lueur chaude et brume (variantes), plage au coucher du soleil (originale).
+- Combattants d'énergie (D-043), originaux : Guerrier de l'orage (artiste martial, aura bleu électrique), Automate cuivré (robot à visière, aura verte), Lézard des sables (créature à queue, aura orange), Colosse de lave (géant de pierre dont la crête de flamme grandit quand il se transforme, aura rouge). Dessinés pixel par pixel par `scripts/draw-fighters.py` (squelette commun, une palette et une tête par personnage) : relancer le script régénère planches et manifestes. Pose `special` : cadre 1 = aura d'énergie, cadre 2 = boule d'énergie.
 - Les variantes sont produites par `scripts/make-variants.py` à partir des originaux.
 - **Ajouter un adversaire** : générer une planche (grille 6 × 2, fond magenta uni), la traiter avec `scripts/process-sheet.py` (options `--bg`, `--fringe`, `--segment` : voir l'en-tête du script ; `--bg magenta-strict` si le personnage a du violet), créer `public/sprites/ennemi-<nom>/` avec son `manifest.json`, puis ajouter l'identifiant à `ENEMY_IDS`. Le `.gitignore` accepte `public/sprites/ennemi-*/`.
 - **Ajouter un décor** : déposer un PNG horizontal (environ 1024 × 256) dans `public/decor/`, puis ajouter son nom à `DECOR_IDS`.

@@ -40,6 +40,8 @@ const DEMO_WORD = 'abcd';
 /** Étape de repli quand l'étape choisie n'est pas ouverte. */
 const TRAINING_TECHNIQUE = 'repos' as const;
 
+/** Durée de la pose « special » de l'adversaire à son entrée en scène (D-043). */
+const ENEMY_INTRO_MS = 900;
 export const fightScreen: Screen = {
   mount(root, navigate) {
     let player: SpriteView | undefined;
@@ -262,7 +264,7 @@ export const fightScreen: Screen = {
     /** Joue une pose courte puis revient au repos. Ne fait rien tant que le sprite n'est pas chargé. */
     function flash(
       sprite: SpriteView | undefined,
-      pose: 'punch' | 'kick' | 'win' | 'hit' | 'ko',
+      pose: 'punch' | 'kick' | 'special' | 'win' | 'hit' | 'ko',
       ms: number,
       which: 'player' | 'opponent',
     ): void {
@@ -448,6 +450,8 @@ export const fightScreen: Screen = {
         arena.mount('enemy', opponent.el, enemy.manifest.name);
         enemyName = enemy.manifest.name;
         status.textContent = '';
+        // Entrée en scène : l'adversaire charge son énergie (pose special), une fois, puis se met en garde.
+        flash(opponent, 'special', ENEMY_INTRO_MS, 'opponent');
       })
       .catch((error: unknown) => {
         if (cancelled) return;
