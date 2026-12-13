@@ -330,3 +330,13 @@ Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée qui
   - **Délai de réponse supprimé** (annule ce point de D-039) : plus de barre, plus de riposte au délai dépassé, quelle que soit la difficulté. Retour au principe « pas de chrono punitif ».
   - **Réponse masquée** (« à trouver », et « affichée 3 s » une fois masquée) : une faute ne la dévoile plus. L'adversaire riposte (sans K.O. en facile) et l'enfant réessaie. Elle s'affiche au bout de 3 fautes sur la même consigne (`REVEAL_AFTER_ERRORS`), pour qu'il ne reste pas bloqué.
 - **À vérifier** : avec l'enfant, si 3 fautes est le bon seuil.
+
+## D-043 — Combattants d'énergie : quatre nouveaux adversaires originaux
+- **Date** : 2026-12-13
+- **Contexte** : demande du parent : plus d'adversaires différents, tirés au hasard, dans l'esprit des combats d'énergie des dessins animés (auras, boules d'énergie, transformations). Règle du projet : personnages par défaut **originaux**.
+- **Décision** :
+  - Quatre adversaires ajoutés au catalogue (`ENEMY_IDS`) : Guerrier de l'orage, Automate cuivré, Lézard des sables, Colosse de lave. Le tirage reste celui de D-032 (8 adversaires, jamais le même deux fois de suite).
+  - Aucun nom, design, couleur signature ni attaque repris d'une franchise : seules les idées génériques du genre (aura, boule d'énergie, crête qui grandit) sont utilisées.
+  - Pas de générateur d'images disponible : les planches sont dessinées par code (`scripts/draw-fighters.py`, Pillow), même format que les autres (12 cadres de 48 × 48, contour sombre d'1 px), via le manifeste.
+  - Mêmes règles que les autres adversaires : seule l'apparence change. Les animations restent celles de D-032 (entre les frappes), le plancher de vie en facile est inchangé.
+- **À vérifier** : test court avec l'enfant : lisibilité des nouveaux personnages à côté du héros, et s'il en préfère certains.
