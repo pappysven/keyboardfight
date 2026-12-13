@@ -322,3 +322,11 @@ Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée qui
   - Le champ de frappe est en 16 px : en dessous, Safari zoome la page au focus. Pas de zoom au double toucher sur l'écran de combat (`touch-action: manipulation`).
   - Lecture de la frappe inchangée : le texte inséré est lu par l'événement `input` (D-037), ce qui marche aussi avec le clavier à l'écran (dont `keydown` porte souvent « Unidentified »). Correction et majuscule automatiques restent coupées.
 - **À vérifier** : test court sur l'iPad (clavier qui s'ouvre, mot visible au-dessus du clavier, accents par appui long), ressenti à noter ici.
+
+## D-042 — Conjugaison : plus de délai de réponse, réponse masquée gardée après une faute
+- **Date** : 2026-12-13
+- **Contexte** : retour du parent : le délai de réponse est trop stressant, et la réponse s'affiche dès la première faute de frappe, ce qui empêche l'enfant de chercher.
+- **Décision** :
+  - **Délai de réponse supprimé** (annule ce point de D-039) : plus de barre, plus de riposte au délai dépassé, quelle que soit la difficulté. Retour au principe « pas de chrono punitif ».
+  - **Réponse masquée** (« à trouver », et « affichée 3 s » une fois masquée) : une faute ne la dévoile plus. L'adversaire riposte (sans K.O. en facile) et l'enfant réessaie. Elle s'affiche au bout de 3 fautes sur la même consigne (`REVEAL_AFTER_ERRORS`), pour qu'il ne reste pas bloqué.
+- **À vérifier** : avec l'enfant, si 3 fautes est le bon seuil.

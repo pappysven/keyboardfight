@@ -6,7 +6,6 @@ import {
   nextWord,
   retarget,
   startCombat,
-  timeoutRiposte,
   type CombatEvent,
   type CombatState,
 } from '../game/combat';
@@ -18,7 +17,7 @@ import { getLastFirstWord, setLastFirstWord } from '../game/word-order';
 import { planFight, usesLists } from '../game/exercise';
 import { forTyping } from '../game/typing';
 import { loadVerbLists } from '../storage/verb-repo';
-import { activeVerbList, answerDelayMs, buildVerbItems, verbPlayMode, verbPlayTense, visibleAnswer } from '../game/verbs';
+import { activeVerbList, buildVerbItems, verbPlayMode, verbPlayTense, visibleAnswer } from '../game/verbs';
 import { TENSE_LABELS, TENSE_RULES } from '../game/conjugation';
 import { createTypingCapture } from '../app/typing-capture';
 import { activeList } from '../game/selection';
@@ -95,7 +94,6 @@ export const fightScreen: Screen = {
     let stats: SessionStats = emptySession();
     let pauseTimer: number | undefined;
     let hideTimer: number | undefined;
-    let answerTimer: number | undefined;
     /** Faux tant que la carte de rappel de la règle est affichée (conjugaison). */
     let started = !verbs;
     let playerPoseTimer: number | undefined;
@@ -112,9 +110,6 @@ export const fightScreen: Screen = {
     const word = h('p', { className: 'word', 'aria-live': 'off' });
     /** Consigne de conjugaison : « tu · finir ». */
     const prompt = h('p', { className: 'prompt', hidden: !verbs });
-    /** Délai de réponse (D-039) : une barre qui rétrécit, sans chiffres. Cachée en facile. */
-    const timerBar = h('span', { className: 'answer-timer__bar' });
-    const timerTrack = h('div', { className: 'answer-timer', hidden: true, 'aria-hidden': 'true' }, timerBar);
     /** Rappel de la règle avant de jouer (D-039). */
     const ruleCard = verbs
       ? h(
@@ -205,7 +200,6 @@ export const fightScreen: Screen = {
         arena.el,
         prompt,
         word,
-        timerTrack,
         capture.el,
         tapToType,
         replay,
@@ -258,38 +252,12 @@ export const fightScreen: Screen = {
       state = nextWord(state, words[wordIndex] ?? DEMO_WORD);
       wordShownAt = performance.now();
       window.clearTimeout(hideTimer);
-      startAnswerTimer();
       if (mode === 'cache-3s' || (verbs && verbMode === 'modele-3s')) {
         hideTimer = window.setTimeout(render, HIDE_DELAY_MS);
       }
       if (mode === 'dictee') speak(state.target);
     }
 
-    /** Lance la barre du délai de réponse pour la consigne en cours (conjugaison, moyen et difficile). */
-    function startAnswerTimer(): void {
-      window.clearTimeout(answerTimer);
-      const delay = verbs ? answerDelayMs(settings.difficulty, state.target.length) : null;
-      timerTrack.hidden = delay === null;
-      if (delay === null) return;
-      timerBar.style.transition = 'none';
-      timerBar.style.width = '100%';
-      void timerBar.offsetWidth; // applique la largeur pleine avant l'animation
-      timerBar.style.transition = `width ${delay}ms linear`;
-      timerBar.style.width = '0%';
-      answerTimer = window.setTimeout(onAnswerTimeout, delay);
-    }
-
-    /** Délai dépassé : une riposte, et la réponse s'affiche pour être recopiée. Une fois par consigne. */
-    function onAnswerTimeout(): void {
-      if (ended) return;
-      const step = timeoutRiposte(state);
-      state = step.state;
-      stats = accumulate(stats, step.events);
-      announce(step.events);
-      if (step.events.length > 0) feedback.textContent = 'Temps écoulé : recopie la réponse.';
-      render();
-      if (step.events.some((e) => e.type === 'defeat')) endFight('child-defeat', 1200);
-    }
 
     /** Joue une pose courte puis revient au repos. Ne fait rien tant que le sprite n'est pas chargé. */
     function flash(
@@ -383,7 +351,6 @@ export const fightScreen: Screen = {
       window.setTimeout(() => {
         window.clearTimeout(pauseTimer);
         window.clearTimeout(hideTimer);
-        window.clearTimeout(answerTimer);
         window.clearTimeout(playerPoseTimer);
         window.clearTimeout(opponentPoseTimer);
         capture.destroy();
@@ -444,7 +411,6 @@ export const fightScreen: Screen = {
         }
       }
       if (step.events.some((e) => e.type === 'word-done')) {
-        window.clearTimeout(answerTimer);
         startNextWord();
       }
       render();
@@ -463,7 +429,6 @@ export const fightScreen: Screen = {
       if (settings.proposePause) {
         pauseTimer = window.setTimeout(showPause, settings.sessionMinutes * 60_000);
       }
-      startAnswerTimer();
     }
 
     render();
@@ -494,7 +459,6 @@ export const fightScreen: Screen = {
       cancelled = true;
       window.clearTimeout(pauseTimer);
       window.clearTimeout(hideTimer);
-      window.clearTimeout(answerTimer);
       window.clearTimeout(playerPoseTimer);
       window.clearTimeout(opponentPoseTimer);
       capture.destroy();

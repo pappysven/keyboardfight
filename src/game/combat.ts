@@ -75,15 +75,6 @@ function riposte(state: CombatState): CombatStep {
 }
 
 /**
- * Délai de réponse dépassé (D-039) : compte comme une faute sur le mot en cours.
- * Sans effet si le combat est fini ou le mot déjà terminé.
- */
-export function timeoutRiposte(state: CombatState): CombatStep {
-  if (state.hp <= 0 || state.index >= state.target.length) return { state, events: [] };
-  return riposte(state);
-}
-
-/**
  * Bascule sur une autre orthographe acceptée du mot en cours (D-039), en gardant la saisie.
  * Renvoie l'état inchangé si `target` ne commence pas par ce qui a déjà été tapé.
  */

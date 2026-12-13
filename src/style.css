@@ -386,19 +386,6 @@ body {
   margin: 0;
 }
 
-.answer-timer {
-  height: 6px;
-  width: min(100%, 320px);
-  background: var(--color-muted);
-  opacity: 0.6;
-}
-
-.answer-timer__bar {
-  display: block;
-  height: 100%;
-  width: 100%;
-  background: var(--color-gold);
-}
 
 .verb-preview {
   color: var(--color-muted);
