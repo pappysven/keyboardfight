@@ -13,7 +13,7 @@ export type Activity = 'clavier' | 'revision' | 'verbes';
 export type Tense = 'futur-indicatif' | 'imparfait-indicatif';
 /**
  * Affichage de la réponse d'un verbe (D-038) : modèle visible, modèle visible 3 s,
- * ou réponse à trouver (révélée après une faute).
+ * ou réponse à trouver (révélée au bout de 3 fautes, D-042).
  */
 export type VerbMode = 'modele' | 'modele-3s' | 'a-trouver';
 

@@ -169,33 +169,25 @@ function shuffleList<T>(items: readonly T[], rng: Rng): T[] {
 }
 
 /**
- * Délai pour taper une réponse (D-039), selon la difficulté : aucun en facile, puis de plus en
- * plus court. Proportionnel à la longueur de la réponse. Null = pas de délai.
+ * Fautes sur une même consigne avant que la réponse masquée s'affiche (D-042) : une faute de
+ * frappe ne la dévoile plus, l'enfant réessaie ; elle ne s'affiche qu'au bout de 3 fautes,
+ * pour qu'il ne reste pas bloqué.
  */
-export function answerDelayMs(difficulty: Difficulty, answerLength: number): number | null {
-  switch (difficulty) {
-    case 'facile':
-      return null;
-    case 'moyen':
-      return 5000 + 1200 * answerLength;
-    case 'difficile':
-      return 3000 + 700 * answerLength;
-  }
-}
+export const REVEAL_AFTER_ERRORS = 3;
 
 /**
  * Ce que l'enfant voit de la réponse restant à taper, `elapsedMs` après la consigne.
- * Null = masquée. En « à trouver », la réponse est révélée après une faute sur ce verbe,
- * pour qu'il recopie la bonne forme plutôt que de rester bloqué.
+ * Null = masquée. Une réponse masquée s'affiche au bout de REVEAL_AFTER_ERRORS fautes sur ce verbe.
  */
 export function visibleAnswer(mode: VerbMode, rest: string, elapsedMs: number, errors: number): string | null {
+  const stuck = errors >= REVEAL_AFTER_ERRORS;
   switch (mode) {
     case 'modele':
       return rest;
     case 'modele-3s':
-      return elapsedMs < HIDE_DELAY_MS || errors > 0 ? rest : null;
+      return elapsedMs < HIDE_DELAY_MS || stuck ? rest : null;
     case 'a-trouver':
-      return errors > 0 ? rest : null;
+      return stuck ? rest : null;
   }
 }
 

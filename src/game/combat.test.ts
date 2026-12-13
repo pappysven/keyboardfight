@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   alternativeFor,
   retarget,
-  timeoutRiposte,
   COMBO_LENGTH,
   COMBO_MAX_GAP_MS,
   keystroke,
@@ -182,7 +181,7 @@ describe('défaite', () => {
 });
 
 
-describe('orthographes admises et délai (D-039)', () => {
+describe('orthographes admises (D-039)', () => {
   it('bascule sur une variante qui continue la saisie', () => {
     let state = startCombat('facile', 100, 'payerai');
     for (const c of 'pa') state = keystroke(state, c, 0).state;
@@ -198,10 +197,4 @@ describe('orthographes admises et délai (D-039)', () => {
     expect(alternativeFor(state, ['payerai', 'paierai'], 'x')).toBeNull();
   });
 
-  it('délai dépassé : une riposte, comptée comme faute sur le mot', () => {
-    const state = startCombat('moyen', 100, 'abc');
-    const step = timeoutRiposte(state);
-    expect(step.events[0]?.type).toBe('riposte');
-    expect(step.state.wordErrors).toBe(1);
-  });
 });

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { VerbList } from '../data/types';
 import {
-  answerDelayMs,
   buildVerbItems,
   VERB_ROUND_LENGTH,
   createVerbList,
@@ -9,6 +8,7 @@ import {
   verbPlayMode,
   verbPlayTense,
   visibleAnswer,
+  REVEAL_AFTER_ERRORS,
 } from './verbs';
 import { parseVerbLists } from '../storage/verb-repo';
 import { HIDE_DELAY_MS } from './revision';
@@ -80,26 +80,23 @@ describe('partie de conjugaison', () => {
     expect(items.some((i) => i.verb === 'aimer')).toBe(false);
   });
 
-  it('délai de réponse : aucun en facile, plus court en difficile', () => {
-    expect(answerDelayMs('facile', 7)).toBeNull();
-    const moyen = answerDelayMs('moyen', 7) ?? 0;
-    const difficile = answerDelayMs('difficile', 7) ?? 0;
-    expect(moyen).toBeGreaterThan(difficile);
-    expect(difficile).toBeGreaterThan(0);
-  });
 });
 
 describe('affichage de la réponse', () => {
   it('modèle : toujours visible', () => {
     expect(visibleAnswer('modele', 'iras', 60_000, 0)).toBe('iras');
   });
-  it('modèle 3 s : masqué après le délai, sauf après une faute', () => {
+  it('modèle 3 s : masqué après le délai, une faute ne le dévoile pas', () => {
     expect(visibleAnswer('modele-3s', 'iras', HIDE_DELAY_MS + 1, 0)).toBeNull();
-    expect(visibleAnswer('modele-3s', 'iras', HIDE_DELAY_MS + 1, 1)).toBe('iras');
+    expect(visibleAnswer('modele-3s', 'iras', HIDE_DELAY_MS + 1, 1)).toBeNull();
+    expect(visibleAnswer('modele-3s', 'iras', HIDE_DELAY_MS + 1, REVEAL_AFTER_ERRORS)).toBe('iras');
   });
-  it('à trouver : masqué, révélé après une faute', () => {
+  it('à trouver : masqué, même après une ou deux fautes ; révélé au bout de 3', () => {
+    expect(REVEAL_AFTER_ERRORS).toBe(3);
     expect(visibleAnswer('a-trouver', 'iras', 0, 0)).toBeNull();
-    expect(visibleAnswer('a-trouver', 'iras', 0, 1)).toBe('iras');
+    expect(visibleAnswer('a-trouver', 'iras', 0, 1)).toBeNull();
+    expect(visibleAnswer('a-trouver', 'iras', 0, 2)).toBeNull();
+    expect(visibleAnswer('a-trouver', 'iras', 0, 3)).toBe('iras');
   });
 });
 
