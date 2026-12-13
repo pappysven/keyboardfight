@@ -191,6 +191,31 @@ body {
   border: 0;
   padding: 0;
   caret-color: transparent;
+  /* 16 px au moins : sinon Safari sur iPad zoome la page quand le champ prend le focus. */
+  font-size: 16px;
+}
+
+/* Écran tactile (iPad) : bouton pour ouvrir le clavier à l'écran (D-041). */
+.tap-to-type {
+  display: none;
+  align-self: center;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .screen--fight {
+    /* Pas de zoom au double toucher pendant le combat. */
+    touch-action: manipulation;
+  }
+
+  .tap-to-type {
+    display: block;
+  }
+
+  /* Caché quand le clavier à l'écran est ouvert ou pendant le rappel de la règle. */
+  .screen--fight.keyboard-open .tap-to-type,
+  .screen--fight:has(.rule-card) .tap-to-type {
+    display: none;
+  }
 }
 
 .word__done {
