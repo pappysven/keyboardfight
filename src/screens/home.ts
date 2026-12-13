@@ -11,7 +11,7 @@ import { TECHNIQUE_IDS, TECHNIQUE_LABELS } from '../game/progression';
 import { isKeyTechnique, keysLabel } from '../game/exercise';
 import { loadVerbLists } from '../storage/verb-repo';
 import { activeVerbList, VERB_MODE_LABELS, verbModesLabel, verbPlayMode, verbPlayTense } from '../game/verbs';
-import { TENSE_LABELS } from '../game/conjugation';
+import { TENSE_IN_SENTENCE, TENSE_LABELS } from '../game/conjugation';
 
 const ACTIVITY_LABELS: Record<Activity, string> = {
   clavier: 'Entraîner le clavier',
@@ -181,7 +181,7 @@ export const homeScreen: Screen = {
           h(
             'p',
             { className: 'step-keys' },
-            `Conjugue chaque verbe au ${TENSE_LABELS[verbPlayTense(current, settings.preferredTense)].toLowerCase()}.`,
+            `Conjugue chaque verbe ${TENSE_IN_SENTENCE[verbPlayTense(current, settings.preferredTense)]}.`,
           ),
         ),
       ];

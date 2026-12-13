@@ -300,3 +300,14 @@ Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée qui
   - **Délai de réponse progressif** (exception au principe « pas de chrono punitif », demandée par le parent) : aucun en facile ; moyen : 5 s + 1,2 s par lettre ; difficile : 3 s + 0,7 s par lettre (`answerDelayMs`). Barre qui rétrécit, sans chiffres. Délai dépassé : une seule riposte par consigne (comptée comme une faute), et la réponse s'affiche.
   - Garde-fou : avec une liste, l'adversaire ne tombe qu'à la dernière lettre de la dernière consigne, même si une orthographe admise n'a pas la même longueur que la traditionnelle.
 - **Statut** : durées et longueur de partie **provisoires**, à calibrer avec l'enfant. Le délai ne concerne que la conjugaison : à étendre aux autres activités si le parent le souhaite.
+
+## D-040 — Conjugaison : imparfait de l'indicatif
+- **Date** : 2026-12-13
+- **Contexte** : demande du parent : ajouter l'imparfait de l'indicatif aux temps proposés.
+- **Décision** :
+  - Nouveau temps `imparfait-indicatif`, à cocher dans une liste de verbes comme le futur ; choix du temps à l'accueil quand la liste en propose plusieurs (inchangé).
+  - **Moteur** : radical de « nous » au présent + -ais, -ais, -ait, -ions, -iez, -aient. Être → ét-. 1er groupe : infinitif sans -er, avec ç et ge devant a (commençais, mangeais ; commencions, mangions) ; pas d'accent ni de doublement (levais, appelais). 2e groupe : -iss- (finissais), y compris répartir, assortir, asservir. 3e groupe : table des radicaux (`IMPERFECT_STEMS`) : -venir/-tenir, partir, sortir, dormir, sentir, servir, ouvrir, offrir, courir, fuir, voir (voy-), -cevoir, faire (fais-), prendre (pren-), dire, lire, écrire, boire, croire, rire, -uire, -indre (craign-, peign-, joign-), -aître, vaincre, résoudre, coudre, plaire… Autres -re : infinitif sans -re (vendais, mettais).
+  - **Orthographes admises** : asseoir → asseyais (affichée) et assoyais (acceptée), comme au futur (D-039).
+  - **Rappel de la règle** avant de jouer : carte « Rappel : Imparfait de l'indicatif » (règle de « nous » au présent, terminaisons, être, -cer/-ger).
+  - L'aperçu de l'espace parent montre « je » à chaque temps de la liste (aimer → aimerai / aimais).
+- **À vérifier** : test court avec l'enfant (une liste au futur et à l'imparfait), ressenti à noter ici.

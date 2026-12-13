@@ -9,8 +9,8 @@ export type Difficulty = 'facile' | 'moyen' | 'difficile';
 export type DisplayMode = 'affiche' | 'cache-3s' | 'dictee';
 /** Activité choisie à l'accueil : entraînement du clavier par étape, ou révision d'une liste (D-036). */
 export type Activity = 'clavier' | 'revision' | 'verbes';
-/** Temps de conjugaison pris en charge (D-038). D'autres temps s'ajouteront ici. */
-export type Tense = 'futur-indicatif';
+/** Temps de conjugaison pris en charge (D-038, D-040). D'autres temps s'ajouteront ici. */
+export type Tense = 'futur-indicatif' | 'imparfait-indicatif';
 /**
  * Affichage de la réponse d'un verbe (D-038) : modèle visible, modèle visible 3 s,
  * ou réponse à trouver (révélée après une faute).

@@ -1,7 +1,8 @@
 /**
  * Conjugaison française, calculée sur l'appareil (D-038). Règles pures.
  *
- * Temps pris en charge : futur de l'indicatif. Les autres temps s'ajouteront dans TENSES.
+ * Temps pris en charge : futur et imparfait de l'indicatif (D-040). Les autres temps
+ * s'ajouteront dans TENSES.
  * Les tables ci-dessous sont de la grammaire française, pas une liste de l'enfant : les
  * listes de verbes à réviser restent saisies dans l'espace parent et stockées en local.
  */
@@ -10,10 +11,17 @@ import type { Tense } from '../data/types';
 
 export type { Tense };
 
-export const TENSES: readonly Tense[] = ['futur-indicatif'];
+export const TENSES: readonly Tense[] = ['futur-indicatif', 'imparfait-indicatif'];
 
 export const TENSE_LABELS: Record<Tense, string> = {
   'futur-indicatif': 'Futur de l’indicatif',
+  'imparfait-indicatif': 'Imparfait de l’indicatif',
+};
+
+/** Le temps avec sa préposition, pour une phrase : « au futur de l’indicatif », « à l’imparfait… ». */
+export const TENSE_IN_SENTENCE: Record<Tense, string> = {
+  'futur-indicatif': 'au futur de l’indicatif',
+  'imparfait-indicatif': 'à l’imparfait de l’indicatif',
 };
 
 /** Personnes : 0 je, 1 tu, 2 il/elle/on, 3 nous, 4 vous, 5 ils/elles. */
@@ -188,6 +196,121 @@ export function futureStemVariants(infinitive: string): string[] {
   return out;
 }
 
+const IMPERFECT_ENDINGS: Record<Person, string> = { 0: 'ais', 1: 'ais', 2: 'ait', 3: 'ions', 4: 'iez', 5: 'aient' };
+
+/**
+ * Radicaux de l'imparfait qui ne se déduisent pas de l'infinitif. Le radical de l'imparfait est
+ * celui de « nous » au présent (nous finissons → finiss-). Même format de clé que FUTURE_STEMS.
+ */
+const IMPERFECT_STEMS: Record<string, string> = {
+  être: 'ét',
+  avoir: 'av',
+  // -oir : on enlève -oir (pouvoir → pouv-), sauf voir et ses composés (voy-) et asseoir.
+  '*voir': 'voy',
+  devoir: 'dev',
+  redevoir: 'redev',
+  pouvoir: 'pouv',
+  savoir: 'sav',
+  pleuvoir: 'pleuv',
+  '*cevoir': 'cev',
+  '*mouvoir': 'mouv',
+  '*asseoir': 'assey',
+  // -ir du 3e groupe (le 2e groupe prend -iss- : finissais)
+  '*venir': 'ven',
+  '*tenir': 'ten',
+  '*partir': 'part',
+  répartir: 'répartiss',
+  '*sortir': 'sort',
+  assortir: 'assortiss',
+  '*dormir': 'dorm',
+  '*mentir': 'ment',
+  '*pentir': 'pent',
+  '*sentir': 'sent',
+  '*servir': 'serv',
+  asservir: 'asserviss',
+  '*vêtir': 'vêt',
+  '*courir': 'cour',
+  mourir: 'mour',
+  '*vrir': 'vr',
+  '*ffrir': 'ffr',
+  '*cueillir': 'cueill',
+  '*quérir': 'quér',
+  '*bouillir': 'bouill',
+  '*fuir': 'fuy',
+  '*faillir': 'faill',
+  // -re
+  '*faire': 'fais',
+  '*prendre': 'pren',
+  '*dire': 'dis',
+  maudire: 'maudiss',
+  '*lire': 'lis',
+  '*crire': 'criv',
+  '*boire': 'buv',
+  '*croire': 'croy',
+  '*traire': 'tray',
+  '*rire': 'ri',
+  '*uire': 'uis',
+  '*aindre': 'aign',
+  '*eindre': 'eign',
+  '*oindre': 'oign',
+  '*aître': 'aiss',
+  '*oître': 'oiss',
+  '*vaincre': 'vainqu',
+  '*coudre': 'cous',
+  '*moudre': 'moul',
+  '*soudre': 'solv',
+  '*plaire': 'plais',
+  '*taire': 'tais',
+  '*clure': 'clu',
+  '*fire': 'fis',
+};
+
+function imperfectIrregularStem(infinitive: string): string | null {
+  const exact = IMPERFECT_STEMS[infinitive];
+  if (exact !== undefined) return exact;
+  let best: { suffix: string; stem: string } | null = null;
+  for (const [key, stem] of Object.entries(IMPERFECT_STEMS)) {
+    if (!key.startsWith('*')) continue;
+    const suffix = key.slice(1);
+    if (infinitive.endsWith(suffix) && (best === null || suffix.length > best.suffix.length)) {
+      best = { suffix, stem };
+    }
+  }
+  if (best === null) return null;
+  return infinitive.slice(0, infinitive.length - best.suffix.length) + best.stem;
+}
+
+/**
+ * Radical de l'imparfait (celui de « nous » au présent), ou null si le verbe n'est pas pris en
+ * charge. Pour -cer et -ger, le ç et le e devant a sont ajoutés par `imperfectForm`.
+ */
+export function imperfectStem(infinitive: string): string | null {
+  // Les irréguliers du futur couvrent les -oir pris en charge : les autres sont refusés.
+  if (futureStem(infinitive) === null) return null;
+  const irregular = imperfectIrregularStem(infinitive);
+  if (irregular !== null) return irregular;
+  if (infinitive.endsWith('oir')) return infinitive.slice(0, -3); // valoir, vouloir, falloir…
+  if (infinitive.endsWith('er')) return infinitive.slice(0, -2); // aller compris : allais
+  if (infinitive.endsWith('ir')) return `${infinitive.slice(0, -1)}ss`; // finir → finiss, haïr → haïss
+  if (infinitive.endsWith('re')) return infinitive.slice(0, -2); // vendre → vend, mettre → mett
+  return null;
+}
+
+/** Forme de l'imparfait sans pronom : ç et ge devant a (commençais, mangeais ; commencions, mangions). */
+function imperfectForm(infinitive: string, stem: string, person: Person): string {
+  const ending = IMPERFECT_ENDINGS[person];
+  if (ending.startsWith('a') && infinitive.endsWith('er') && stem === infinitive.slice(0, -2)) {
+    if (stem.endsWith('c')) return `${stem.slice(0, -1)}ç${ending}`;
+    if (stem.endsWith('g')) return `${stem}e${ending}`;
+  }
+  return stem + ending;
+}
+
+/** Variantes admises du radical de l'imparfait : asseoir → assoy- (en plus d'assey-). */
+export function imperfectStemVariants(infinitive: string): string[] {
+  return infinitive.endsWith('asseoir') ? [`${infinitive.slice(0, -'asseoir'.length)}assoy`] : [];
+}
+
 function withPronoun(verb: ParsedVerb, person: Person, form: string): string {
   if (!verb.pronominal) return form;
   const refl = REFLEXIVE[person];
@@ -209,6 +332,12 @@ export function conjugateAll(verb: ParsedVerb, tense: Tense, person: Person): st
       const forms = stems.map((s) => withPronoun(verb, person, s + FUTURE_ENDINGS[person]));
       return [...new Set(forms)];
     }
+    case 'imparfait-indicatif': {
+      const stem = imperfectStem(verb.infinitive) ?? verb.infinitive;
+      const stems = [stem, ...imperfectStemVariants(verb.infinitive)];
+      const forms = stems.map((s) => withPronoun(verb, person, imperfectForm(verb.infinitive, s, person)));
+      return [...new Set(forms)];
+    }
   }
 }
 
@@ -221,6 +350,16 @@ export const TENSE_RULES: Record<Tense, { title: string; lines: string[] }> = {
       'Verbes en -re : on enlève le e. Prendre → je prendrai.',
       'Attention aux irréguliers : être → je serai, avoir → j’aurai, aller → j’irai, faire → je ferai, venir → je viendrai, voir → je verrai, pouvoir → je pourrai.',
       'Tu tapes seulement le verbe, sans le pronom : « tu · finir » → finiras.',
+    ],
+  },
+  'imparfait-indicatif': {
+    title: 'Imparfait de l’indicatif',
+    lines: [
+      'On part de « nous » au présent, on enlève -ons et on ajoute : -ais, -ais, -ait, -ions, -iez, -aient.',
+      'Nous finissons → je finissais. Nous prenons → je prenais. Nous faisons → je faisais.',
+      'Seul irrégulier : être → j’étais.',
+      'Verbes en -cer et -ger : ç et ge devant a (je commençais, je mangeais), mais nous commencions, nous mangions.',
+      'Tu tapes seulement le verbe, sans le pronom : « tu · finir » → finissais.',
     ],
   },
 };

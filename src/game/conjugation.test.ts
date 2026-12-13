@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conjugate, conjugateAll, parseVerb, parseVerbsInput, personsFor, type ParsedVerb, type Person } from './conjugation';
+import { conjugate, conjugateAll, parseVerb, parseVerbsInput, personsFor, TENSE_IN_SENTENCE, type ParsedVerb, type Person } from './conjugation';
 
 // Tests de grammaire : verbes du français courant, pas une liste de l'enfant (AGENTS.md).
 function v(text: string): ParsedVerb {
@@ -92,5 +92,92 @@ describe('orthographes admises', () => {
     for (const verb of ['appeler', 'jeter', 'acheter', 'aimer', 'finir', 'être', 'créer', 'protéger']) {
       expect(alts(verb).length).toBe(verb === 'protéger' ? 2 : 1);
     }
+  });
+});
+
+describe('imparfait de l’indicatif', () => {
+  const imp = (text: string, p: Person = 0): string => conjugate(v(text), 'imparfait-indicatif', p);
+  const allImp = (text: string): string[] => ([0, 1, 2, 3, 4, 5] as Person[]).map((p) => imp(text, p));
+
+  it('terminaisons et 1er, 2e groupes', () => {
+    expect(allImp('aimer')).toEqual(['aimais', 'aimais', 'aimait', 'aimions', 'aimiez', 'aimaient']);
+    expect(allImp('finir')).toEqual(['finissais', 'finissais', 'finissait', 'finissions', 'finissiez', 'finissaient']);
+    expect(imp('aller')).toBe('allais');
+  });
+
+  it('être, seul vrai irrégulier, et avoir', () => {
+    expect(allImp('être')).toEqual(['étais', 'étais', 'était', 'étions', 'étiez', 'étaient']);
+    expect(imp('avoir', 3)).toBe('avions');
+  });
+
+  it('-cer et -ger : ç et ge devant a seulement', () => {
+    expect(allImp('commencer')).toEqual(['commençais', 'commençais', 'commençait', 'commencions', 'commenciez', 'commençaient']);
+    expect(allImp('manger')).toEqual(['mangeais', 'mangeais', 'mangeait', 'mangions', 'mangiez', 'mangeaient']);
+  });
+
+  it('-ier, -yer : radical gardé (nous étudiions, nous payions)', () => {
+    expect(imp('crier', 3)).toBe('criions');
+    expect(imp('payer', 4)).toBe('payiez');
+    expect(imp('nettoyer', 0)).toBe('nettoyais');
+    expect(imp('appeler', 0)).toBe('appelais');
+    expect(imp('lever', 0)).toBe('levais');
+  });
+
+  it('3e groupe : radical de « nous » au présent', () => {
+    const cases: [string, string][] = [
+      ['partir', 'partais'], ['sortir', 'sortais'], ['dormir', 'dormais'], ['sentir', 'sentais'],
+      ['servir', 'servais'], ['mentir', 'mentais'], ['se repentir', 'me repentais'],
+      ['venir', 'venais'], ['devenir', 'devenais'], ['tenir', 'tenais'], ['obtenir', 'obtenais'],
+      ['courir', 'courais'], ['mourir', 'mourais'], ['ouvrir', 'ouvrais'], ['découvrir', 'découvrais'],
+      ['offrir', 'offrais'], ['souffrir', 'souffrais'], ['cueillir', 'cueillais'], ['accueillir', 'accueillais'],
+      ['acquérir', 'acquérais'], ['fuir', 'fuyais'], ['s’enfuir', "m'enfuyais"], ['vêtir', 'vêtais'],
+      ['voir', 'voyais'], ['revoir', 'revoyais'], ['prévoir', 'prévoyais'], ['pouvoir', 'pouvais'],
+      ['vouloir', 'voulais'], ['savoir', 'savais'], ['devoir', 'devais'], ['recevoir', 'recevais'],
+      ['valoir', 'valais'], ['émouvoir', 'émouvais'], ['asseoir', 'asseyais'],
+      ['faire', 'faisais'], ['défaire', 'défaisais'], ['prendre', 'prenais'], ['apprendre', 'apprenais'],
+      ['dire', 'disais'], ['interdire', 'interdisais'], ['maudire', 'maudissais'], ['lire', 'lisais'],
+      ['écrire', 'écrivais'], ['décrire', 'décrivais'], ['boire', 'buvais'], ['croire', 'croyais'],
+      ['rire', 'riais'], ['sourire', 'souriais'], ['conduire', 'conduisais'], ['cuire', 'cuisais'],
+      ['craindre', 'craignais'], ['peindre', 'peignais'], ['joindre', 'joignais'],
+      ['connaître', 'connaissais'], ['paraître', 'paraissais'], ['naître', 'naissais'], ['croître', 'croissais'],
+      ['vaincre', 'vainquais'], ['coudre', 'cousais'], ['moudre', 'moulais'], ['résoudre', 'résolvais'],
+      ['plaire', 'plaisais'], ['taire', 'taisais'], ['conclure', 'concluais'], ['suffire', 'suffisais'],
+      ['traire', 'trayais'], ['vendre', 'vendais'], ['mettre', 'mettais'], ['battre', 'battais'],
+      ['vivre', 'vivais'], ['suivre', 'suivais'], ['rompre', 'rompais'], ['répondre', 'répondais'],
+    ];
+    for (const [verb, form] of cases) expect(imp(verb), verb).toBe(form);
+  });
+
+  it('2e groupe malgré une fin de 3e groupe', () => {
+    expect(imp('répartir')).toBe('répartissais');
+    expect(imp('assortir')).toBe('assortissais');
+    expect(imp('asservir')).toBe('asservissais');
+  });
+
+  it('-iions, -yions : nous riions, nous croyions', () => {
+    expect(imp('rire', 3)).toBe('riions');
+    expect(imp('croire', 3)).toBe('croyions');
+    expect(imp('voir', 4)).toBe('voyiez');
+  });
+
+  it('pronominaux et impersonnels', () => {
+    expect(allImp('se laver')).toEqual(['me lavais', 'te lavais', 'se lavait', 'nous lavions', 'vous laviez', 'se lavaient']);
+    expect(imp('s’amuser', 1)).toBe("t'amusais");
+    expect(imp('se hâter', 0)).toBe('me hâtais');
+    expect(imp('falloir', 2)).toBe('fallait');
+    expect(imp('pleuvoir', 2)).toBe('pleuvait');
+  });
+
+  it('orthographes admises : asseoir → assoyais', () => {
+    expect(conjugateAll(v('asseoir'), 'imparfait-indicatif', 0)).toEqual(['asseyais', 'assoyais']);
+    expect(conjugateAll(v('payer'), 'imparfait-indicatif', 0)).toEqual(['payais']);
+    expect(conjugateAll(v('céder'), 'imparfait-indicatif', 0)).toEqual(['cédais']);
+  });
+});
+
+describe('libellés des temps', () => {
+  it('préposition correcte dans une phrase', () => {
+    expect(TENSE_IN_SENTENCE['futur-indicatif']).toBe('au futur de l’indicatif');
+    expect(TENSE_IN_SENTENCE['imparfait-indicatif']).toBe('à l’imparfait de l’indicatif');
   });
 });
