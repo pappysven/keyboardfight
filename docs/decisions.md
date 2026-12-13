@@ -338,5 +338,6 @@ Une décision remplacée n'est pas effacée : on ajoute une nouvelle entrée qui
   - Quatre adversaires ajoutés au catalogue (`ENEMY_IDS`) : Guerrier de l'orage, Automate cuivré, Lézard des sables, Colosse de lave. Le tirage reste celui de D-032 (8 adversaires, jamais le même deux fois de suite).
   - Aucun nom, design, couleur signature ni attaque repris d'une franchise : seules les idées génériques du genre (aura, boule d'énergie, crête qui grandit) sont utilisées.
   - Pas de générateur d'images disponible : les planches sont dessinées par code (`scripts/draw-fighters.py`, Pillow), même format que les autres (12 cadres de 48 × 48, contour sombre d'1 px), via le manifeste.
+  - **Entrée en scène** : à son apparition, l'adversaire joue une fois sa pose `special` (900 ms : aura puis boule d'énergie pour les nouveaux), puis se met en garde. Elle a lieu au chargement du combat, pas en réponse à une faute, pour ne pas rendre l'erreur spectaculaire. Le héros garde sa pose `special` sans déclencheur.
   - Mêmes règles que les autres adversaires : seule l'apparence change. Les animations restent celles de D-032 (entre les frappes), le plancher de vie en facile est inchangé.
 - **À vérifier** : test court avec l'enfant : lisibilité des nouveaux personnages à côté du héros, et s'il en préfère certains.

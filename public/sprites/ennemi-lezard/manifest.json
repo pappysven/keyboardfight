@@ -63,7 +63,7 @@
     "special": {
       "sheet": "sheet.png",
       "frameCount": 2,
-      "frameDuration": 150,
+      "frameDuration": 450,
       "frames": [
         {
           "x": 288,

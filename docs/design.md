@@ -89,7 +89,7 @@ Implémenté dans `src/screens/fight.ts` (fonction `animate`).
 | `punch` | Bonne touche : le personnage frappe. Après une faute : l'adversaire riposte. | 250 ms (personnage) / 300 ms (adversaire) |
 | `kick` | Combo : bonnes touches rapides d'affilée, le personnage donne un coup de pied. | 600 ms |
 | `win` | Mot tapé sans faute (PERFECT) : le personnage pose en vainqueur. | 700 ms |
-| `special` | Réservée : gardée dans le manifeste, sans déclencheur pour l'instant. | — |
+| `special` | Adversaire seulement : entrée en scène, avant la première frappe (charge d'énergie). | 900 ms |
 | `hit` | Riposte : le personnage est touché. | 300 ms |
 | `ko` | Défaite : le personnage reste au KO. | jusqu'à la fin |
 

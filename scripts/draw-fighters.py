@@ -353,7 +353,7 @@ FIGHTERS = [
                   emblem=hexc('#ffb347'), aura=hexc('#ff5a4a'), eye=hexc('#ffd166'))),
 ]
 
-DURATIONS = dict(idle=400, punch=120, kick=120, special=150, hit=200, win=250, ko=300)
+DURATIONS = dict(idle=400, punch=120, kick=120, special=450, hit=200, win=250, ko=300)
 LAYOUT = dict(idle=[0, 1], punch=[2, 3], kick=[4, 5], special=[6, 7], hit=[8], win=[9, 10], ko=[11])
 
 
