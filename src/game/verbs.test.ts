@@ -52,6 +52,19 @@ describe('partie de conjugaison', () => {
     }
   });
 
+  it('imparfait : réponses à l’imparfait', () => {
+    const items = buildVerbItems(list, 'imparfait-indicatif', [], seeded(1));
+    expect(items).toHaveLength(VERB_ROUND_LENGTH);
+    expect(items.find((i) => i.verb === 'falloir')).toMatchObject({ prompt: 'il · falloir', target: 'fallait' });
+    for (const item of items) expect(item.target).toMatch(/(ais|ait|ions|iez|aient)$/);
+  });
+
+  it('temps de la partie : l’imparfait s’il est préféré et proposé', () => {
+    const both: VerbList = { ...list, tenses: ['futur-indicatif', 'imparfait-indicatif'] };
+    expect(verbPlayTense(both, 'imparfait-indicatif')).toBe('imparfait-indicatif');
+    expect(verbPlayTense(list, 'imparfait-indicatif')).toBe('futur-indicatif');
+  });
+
   it('les personnes varient', () => {
     const items = buildVerbItems(list, 'futur-indicatif', [], seeded(2));
     const pronouns = new Set(items.map((i) => i.prompt.split(' · ')[0]?.replace(/^(elle|on)$/, 'il').replace(/^elles$/, 'ils')));

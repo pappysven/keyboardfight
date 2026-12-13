@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const ACTIVITIES: readonly Activity[] = ['clavier', 'revision', 'verbes'];
 const VERB_MODES: readonly VerbMode[] = ['modele', 'modele-3s', 'a-trouver'];
-const TENSE_IDS: readonly Tense[] = ['futur-indicatif'];
+const TENSE_IDS: readonly Tense[] = ['futur-indicatif', 'imparfait-indicatif'];
 
 const PLAY_MODES: readonly DisplayMode[] = ['affiche', 'cache-3s', 'dictee'];
 

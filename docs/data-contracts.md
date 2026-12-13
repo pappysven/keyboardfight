@@ -170,7 +170,7 @@ Chaque session enregistrée :
 }
 ```
 
-- `tenses` : temps travaillés, au moins un. Valeur prise en charge : `"futur-indicatif"` (D-038).
+- `tenses` : temps travaillés, au moins un. Valeurs prises en charge : `"futur-indicatif"` (D-038), `"imparfait-indicatif"` (D-040). Ajout compatible : pas de changement de `schemaVersion`.
 - `modes` : au moins un. `"modele"` (réponse affichée), `"modele-3s"` (réponse affichée 3 s), `"a-trouver"` (réponse masquée, révélée après une faute).
 - `verbs` : infinitifs normalisés (NFC, minuscules, `se ` ou `s'` pour les pronominaux). Un verbe non pris en charge par le moteur est refusé à la saisie et ignoré à la lecture.
 - Comme les listes de mots, ces listes ne sont jamais copiées dans le dépôt.

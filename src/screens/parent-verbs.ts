@@ -77,12 +77,11 @@ export function createVerbSection(ctx: VerbSectionContext): { view(): HTMLElemen
     );
   }
 
-  /** Aperçu « je » de quelques verbes, pour vérifier la conjugaison calculée. */
+  /** Aperçu « je » de quelques verbes, à chaque temps de la liste, pour vérifier la conjugaison calculée. */
   function preview(list: VerbList): string {
-    const tense = list.tenses[0] ?? 'futur-indicatif';
     const shown = list.verbs.slice(0, 4).map((text) => {
       const verb = parseVerb(text);
-      return verb ? `${verb.text} → ${conjugate(verb, tense, 0)}` : text;
+      return verb ? `${verb.text} → ${list.tenses.map((t) => conjugate(verb, t, 0)).join(' / ')}` : text;
     });
     return shown.join(' · ') + (list.verbs.length > 4 ? ' …' : '');
   }
